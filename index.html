@@ -84,6 +84,19 @@ body.ops #opsHud{display:block}
 #ammo{position:absolute;right:16px;top:calc(52px + env(safe-area-inset-top));font-size:22px;font-weight:700;text-shadow:0 1px 6px #000}#ammo small{font-size:13px;opacity:.7}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(255,30,20,.55));opacity:0;transition:opacity .25s}
 body.ops .chips,body.ops .read,body.ops .status,body.ops #bDive,body.ops #bSit,body.ops #bSpd,body.ops #bCam,body.ops #bArm,body.ops #card{display:none!important}
+#marks{position:absolute;inset:0;overflow:hidden}
+.mk{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid rgba(255,80,60,.9);border-radius:4px;clip-path:polygon(0 0,30% 0,30% 12%,12% 12%,12% 30%,0 30%,0 70%,12% 70%,12% 88%,30% 88%,30% 100%,0 100%,0 0,100% 0,100% 30%,88% 30%,88% 12%,70% 12%,70% 0,100% 0,100% 100%,70% 100%,70% 88%,88% 88%,88% 70%,100% 70%)}
+.mk.big{border-color:rgba(255,170,60,.95)}.mk.lock{border-color:#fff;box-shadow:0 0 8px #ff4a3a}
+.mk i{position:absolute;left:4px;right:4px;bottom:-8px;height:4px;background:#401010;border-radius:2px}.mk i b{display:block;height:100%;background:#ff5a3a;border-radius:2px}
+.ar{position:absolute;left:0;top:0;width:0;height:0;margin:-9px 0 0 -9px;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:18px solid rgba(255,80,60,.95);filter:drop-shadow(0 0 3px #000)}
+.ar.big{border-bottom-color:rgba(255,170,60,.95)}
+#dmgDir{position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px 0 0 -90px;border-radius:50%;border-top:6px solid rgba(255,40,30,.9);opacity:0;transition:opacity .5s}
+#xh{transition:transform .08s}#xh.lock{transform:scale(1.25)}#xh.lock:before,#xh.lock:after{background:#ff4a3a}
+#opsOpts{position:absolute;left:12px;top:calc(56px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:auto}
+@media(min-width:700px){#radio{left:calc(50% + 40px)}}
+@media(max-width:560px){.opsPill{font-size:11px;padding:5px 8px}#hull{width:70px}#opsTop{gap:6px}#opsExit{padding:5px 9px;font-size:11px}#opsOpts{top:calc(92px + env(safe-area-inset-top))}#ammo{top:calc(92px + env(safe-area-inset-top))}#radio{top:calc(178px + env(safe-area-inset-top));left:50%}#banner{font-size:24px}}
+#opsOpts button{background:rgba(8,12,20,.72);border:1px solid rgba(255,255,255,.2);color:#e9f2ff;border-radius:999px;padding:5px 10px;font:700 11px "Chakra Petch",sans-serif}
+#opsOpts button.on{border-color:#4ade80;color:#4ade80}
 #bFire{display:none}body.ops #bFire{display:block;width:96px;height:96px;font-size:17px;background:#c92f22;border-color:#ff9a8a;color:#fff;grid-column:1 / span 2;justify-self:center}
 body.ops #bFire.on{background:#ff5a3a}
 @media(max-height:480px){.brief{padding:12px 16px}.brief h2{font-size:19px}.brief .tag{margin-bottom:6px}.brief p{font-size:13px;margin-bottom:6px}.brief ul{font-size:12.5px;margin-bottom:8px}.brief button{padding:8px 14px}}
@@ -111,13 +124,13 @@ body.ops #bFire.on{background:#ff5a3a}
   <button class="btn" id="bCam">CAM</button>
 </div>
 <div id="opsHud"><div id="xh"></div><div id="opsTop"><span class="opsPill">HULL<span id="hull"><i id="hullI"></i></span></span><span class="opsPill" id="opsWave">WAVE 1/5</span><span class="opsPill" id="opsLeft">HOSTILES 0</span><button id="opsExit">END MISSION</button></div>
-<div id="radio"></div><div id="banner"></div><div id="ammo">30 <small>/ 30</small></div><div id="vig"></div></div>
+<div id="marks"></div><div id="dmgDir"></div><div id="opsOpts"><button id="optAuto">AUTO-FIRE</button><button id="optAssist">AIM ASSIST</button><button id="optSens">LOOK: MED</button></div><div id="radio"></div><div id="banner"></div><div id="ammo">30 <small>/ 30</small></div><div id="vig"></div></div>
 <div id="pin"><div class="pinBox"><h2>Grown-ups only</h2><p>Enter the 6-digit code for Mission mode</p><div id="pinDots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="pad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="sm" data-k="x">Cancel</button><button>0</button><button class="sm" data-k="b">&#9003;</button></div></div></div>
 <div id="opsBrief"><div class="brief"><h2>OPERATION LIGHTS-OUT</h2><div class="tag">MISSION BRIEFING &middot; FIRST PERSON</div>
 <p>Six hours ago the colony's security AI, <b>WARDEN</b>, locked forty colonists out of their own habitat and turned its patrol drones against anything that moves. Every human team sent in has been forced to pull back.</p>
 <p>You are <b>Unit BB-7</b>, a field robot with a mounted pulse blaster. Fight through the drone waves, break WARDEN's shield and shut down its core so the colonists can get home.</p>
-<ul><li><b>Move:</b> left stick (or WASD) &middot; <b>Look:</b> drag the screen or right stick (or arrow keys)</li><li><b>Fire:</b> hold FIRE (or F) &middot; reloads automatically (R to reload early)</li><li><b>JET</b> jumps and boosts &middot; your hull repairs slowly when you stay out of fire</li></ul>
+<ul><li><b>Move:</b> left stick (or WASD) &middot; <b>Look:</b> drag the screen or right stick (or arrow keys)</li><li><b>Fire:</b> hold FIRE (or F). Slide your thumb on FIRE to aim while shooting. AUTO-FIRE shoots by itself when the crosshair is on a drone.</li><li><b>Aim assist</b> nudges your aim onto nearby drones. Red brackets and edge arrows show where every drone is. On a computer: click the screen to aim with the mouse, click to shoot.</li><li><b>JET</b> jumps and boosts &middot; your hull repairs slowly when you stay out of fire</li></ul>
 <div class="row"><button id="opsCancel">Back</button><button class="go" id="opsGo">START MISSION</button></div></div></div>
 <div id="opsEnd"><div class="brief"><h2 id="endT">MISSION COMPLETE</h2><div class="tag" id="endTag">DEBRIEF</div><p id="endP"></p><div class="row"><button id="endExit">Exit</button><button class="go" id="endRetry">Play again</button></div></div></div>
 <div id="bye"><div class="moon"></div><span class="zz" style="left:58%;top:22%">z</span><span class="zz" style="left:61%;top:19%;animation-delay:1s">Z</span><h1>All done!</h1><p>BeepBoop is sleepy. Night-night!</p><button id="byeHold">Grown-ups: hold 3 seconds to keep playing<i></i></button></div>
@@ -1303,7 +1316,7 @@ function tapGo(px,py){const r=cv.getBoundingClientRect();ndc.set((px-r.left)/r.w
   goTo={x:tx,z:tz};goBlock=0;goMark.position.set(tx,surfaceAt(tx,tz)+.07,tz);goMark.visible=true;tone(660,990,.12,'sine',.12)}
 cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});tapS.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),n:pts.size});try{cv.setPointerCapture(e.pointerId)}catch(_){}if(pts.size===2){const [a,b]=[...pts.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);zoom0=zoom}hideHint()});
 cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
-  if(pts.size===1&&opsOn){yaw-=(e.clientX-p.x)*.0055;opsPitch=Math.max(-1.1,Math.min(1.1,opsPitch-(e.clientY-p.y)*.0045))}
+  if(pts.size===1&&opsOn){aimDelta(e.clientX-p.x,e.clientY-p.y)}
   else if(pts.size===1){const dd=(e.clientX-p.x)*.006;orbY-=dd;camAng-=dd;camPitch=Math.max(.02,Math.min(1.3,camPitch+(e.clientY-p.y)*.004))}
   p.x=e.clientX;p.y=e.clientY;if(pts.size===2){const [a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0)zoom=Math.max(.45,Math.min(3,zoom0*pinch0/d))}lastLook=t});
 const lift_=e=>{const ts=tapS.get(e.pointerId);tapS.delete(e.pointerId);if(e.type==='pointerup'&&ts&&easy&&ts.n===1&&pts.size===1&&performance.now()-ts.t<450&&Math.hypot(e.clientX-ts.x,e.clientY-ts.y)<14)tapGo(e.clientX,e.clientY);pts.delete(e.pointerId);pinch0=0};cv.addEventListener('pointerup',lift_);cv.addEventListener('pointercancel',lift_);
@@ -1356,7 +1369,8 @@ $('opsGo').onclick=()=>{$('opsBrief').classList.remove('show');enterOps()};
 $('opsExit').addEventListener('click',()=>exitOps());
 $('endExit').onclick=()=>{$('opsEnd').classList.remove('show');exitOps()};
 $('endRetry').onclick=()=>{$('opsEnd').classList.remove('show');opsStart()};
-{const f=$('bFire');f.addEventListener('pointerdown',e=>{e.preventDefault();try{f.setPointerCapture(e.pointerId)}catch(_){}opsFireHeld=true;f.classList.add('on')});
+{const f=$('bFire');let fx0=0,fy0=0;f.addEventListener('pointerdown',e=>{e.preventDefault();try{f.setPointerCapture(e.pointerId)}catch(_){}opsFireHeld=true;f.classList.add('on');fx0=e.clientX;fy0=e.clientY});
+  f.addEventListener('pointermove',e=>{if(!opsFireHeld)return;aimDelta(e.clientX-fx0,e.clientY-fy0);fx0=e.clientX;fy0=e.clientY});
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>f.addEventListener(ev,()=>{opsFireHeld=false;f.classList.remove('on')}))}
 // --- materials & meshes ---
 const mDrone=new THREE.MeshStandardMaterial({color:lin('#2b3038'),metalness:.75,roughness:.35}),mDrone2=new THREE.MeshStandardMaterial({color:lin('#5a616b'),metalness:.6,roughness:.4});
@@ -1404,7 +1418,7 @@ const WAVES=[{d:3,h:0,msg:'Patrol drones inbound. Weapons free, BB-7.'},{d:5,h:0
   {d:4,h:1,msg:'Heavy drone on scope. It fires in bursts. Take cover and hit it when it reloads.'},{d:5,h:2,msg:'WARDEN is throwing everything it has left at you. Hold the line.'},
   {d:3,h:1,core:true,msg:'That is WARDEN’s core tower. Clear the escorts to drop its shield, then take the core down.'}];
 let wave=0,hull=100,ammo=30,reloadT=0,fireCD=0,hurtT=9,shots=0,hits=0,kills=0,opsTime=0,intT=0,hitMarkT=0;
-function enterOps(){if(opsOn)return;opsOn=true;opsPrevCtl=ctlMode;setControl('pro');try{localStorage.setItem('quadCtl',opsPrevCtl)}catch(_){}document.body.classList.add('ops');hideHint();
+function enterOps(){if(opsOn)return;opsOn=true;try{$('sr').querySelector('span').textContent='Aim'}catch(_){}opsPrevCtl=ctlMode;setControl('pro');try{localStorage.setItem('quadCtl',opsPrevCtl)}catch(_){}document.body.classList.add('ops');hideHint();
   arm.st=arm.toy?'carry':'stow';
   opsSaved={exp:renderer.toneMappingExposure,hemi:hemi.intensity,sun:sun.intensity,fog:scene.fog?scene.fog.color.clone():null,
     vis:[basket,...toys.map(o=>o.m),...basketIn.map(o=>o.m),...tokens.map(k=>k.spr),guide,goMark].map(o=>[o,o.visible])};
@@ -1414,10 +1428,10 @@ function enterOps(){if(opsOn)return;opsOn=true;opsPrevCtl=ctlMode;setControl('pr
 function opsClear(){EN.forEach(e=>opsRoot.remove(e.g));EN.length=0;BOLTS.forEach(b=>opsRoot.remove(b.m));BOLTS.length=0;FX.forEach(f=>opsRoot.remove(f.o));FX.length=0;if(core){opsRoot.remove(core.g);core=null}}
 function opsStart(){opsClear();opsOverride=false;labLogsRead=0;wave=0;hull=100;ammo=30;reloadT=0;shots=hits=kills=0;opsTime=0;hurtT=9;reset();yaw=0;opsPitch=0;opsState='intro';intT=2.5;
   banner('OPERATION LIGHTS-OUT',2.5);radio('BB-7, this is Command. WARDEN has the colony locked down. Get those people home.')}
-function exitOps(){if(!opsOn)return;opsOn=false;opsState='off';opsClear();document.body.classList.remove('ops');opsFireHeld=false;
+function exitOps(){if(!opsOn)return;try{document.exitPointerLock&&document.exitPointerLock()}catch(_){}MK.forEach(M=>{M.m.style.display='none';M.a.style.display='none'});opsOn=false;opsState='off';opsClear();document.body.classList.remove('ops');opsFireHeld=false;
   renderer.toneMappingExposure=opsSaved.exp;hemi.intensity=opsSaved.hemi;sun.intensity=opsSaved.sun;if(opsSaved.fog&&scene.fog)scene.fog.color.copy(opsSaved.fog);
   opsSaved.vis.forEach(([o,v])=>o.visible=v);window.bbOpsFov=false;robot.visible=true;blaster.visible=false;opsRoot.visible=false;resize();
-  $('radio').classList.remove('on');$('banner').classList.remove('on');$('vig').style.opacity=0;setControl(opsPrevCtl);reset();toyWorld=null}
+  $('radio').classList.remove('on');$('banner').classList.remove('on');$('vig').style.opacity=0;try{$('sr').querySelector('span').textContent='Turn'}catch(_){}setControl(opsPrevCtl);reset();toyWorld=null}
 function spawnWave(){const Wv=WAVES[wave],pos=robot.position;const ox=insideLab?labOut.x:pos.x,oz=insideLab?labOut.z:pos.z;const add=(heavy)=>{const a=Math.random()*Math.PI*2,r=22+Math.random()*8,x=ox+Math.sin(a)*r,z=oz+Math.cos(a)*r;
     const d=makeDrone(heavy);d.g.position.set(x,terrainH(x,z)+3+Math.random()*2,z);opsRoot.add(d.g);
     EN.push({...d,heavy,hp:heavy?9:3,a:Math.random()*6.28,dist:8+Math.random()*6,alt:2+Math.random()*2,fireT:2+Math.random()*2.5,burst:0,flash:0,ph:Math.random()*6})};
@@ -1432,7 +1446,7 @@ function boom(p,big){const fl=new THREE.Mesh(new THREE.SphereGeometry(big?1.6:.7
   for(let i=0;i<(big?5:2);i++)puffSpark(p);sfxBoom(big)}
 function tracer(a,b){const g=new THREE.BufferGeometry().setFromPoints([a.clone(),b.clone()]),l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x8fe9ff,transparent:true,toneMapped:false}));opsRoot.add(l);FX.push({o:l,t:0,life:.07,k:'line'})}
 function fire(){if(ammo<=0||reloadT>0)return;ammo--;shots++;fireCD=.11;sfxShot();muzzle.visible=true;muzzle.scale.setScalar(.8+Math.random()*.6);blaster.position.z=-.38;
-  cam.getWorldPosition(_o);cam.getWorldDirection(_d);_d.x+=(Math.random()-.5)*.012;_d.y+=(Math.random()-.5)*.012;_d.normalize();opsRay.set(_o,_d);opsRay.far=90;
+  cam.getWorldPosition(_o);cam.getWorldDirection(_d);if(aimTgt&&aimTgtAng<magnetAng(aimTgt)){_d.copy(aimTgtPos).sub(_o).normalize();_d.x+=(Math.random()-.5)*.004;_d.y+=(Math.random()-.5)*.004}else{_d.x+=(Math.random()-.5)*.01;_d.y+=(Math.random()-.5)*.01}_d.normalize();opsRay.set(_o,_d);opsRay.far=90;
   const targets=EN.map(e=>e.g);if(core&&!core.dead)targets.push(core.g);const hit=opsRay.intersectObjects(targets,true)[0];
   muzzle.getWorldPosition(_h);let end=_o.clone().addScaledVector(_d,60);
   for(let s2=1;s2<60;s2+=.5){const x=_o.x+_d.x*s2,y=_o.y+_d.y*s2,z=_o.z+_d.z*s2;if(y<surfaceAt(x,z)){end.set(x,y,z);if(!hit||hit.distance>s2){puffSpark(end);tracer(_h,end);if(ammo<=0)opsReload();return}break}}
@@ -1471,7 +1485,7 @@ function opsStep(dt){const pos=robot.position;opsTime+=dt;
   for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];b.life-=dt;b.m.position.addScaledVector(b.v,dt);const bp=b.m.position;
     const hitMe=Math.hypot(bp.x-pos.x,bp.z-pos.z)<.55&&Math.abs(bp.y-(pos.y+.05))<.55;
     if(!!b.inside!==insideLab){opsRoot.remove(b.m);BOLTS.splice(i,1);continue}
-    if(hitMe){hull-=b.dmg;hurtT=0;sfxHurt();$('vig').style.opacity=.9;camShake=.25}
+    if(hitMe){dmgFrom(b.v);hull-=b.dmg;hurtT=0;sfxHurt();$('vig').style.opacity=.9;camShake=.25}
     if(hitMe||b.life<=0||bp.y<surfaceAt(bp.x,bp.z)){if(!hitMe&&b.life>0)puffSpark(bp);opsRoot.remove(b.m);BOLTS.splice(i,1)}}
   hurtT+=dt;if(hurtT>4&&hull<100&&hull>0)hull=Math.min(100,hull+8*dt);
   if(hurtT>.3)$('vig').style.opacity=Math.max(0,(1-hull/100)*.55-.05);
@@ -1483,11 +1497,49 @@ function opsStep(dt){const pos=robot.position;opsTime+=dt;
     else{f.v.y-=9*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.x+=f.w.x*dt;f.o.rotation.y+=f.w.y*dt;const gy=surfaceAt(f.o.position.x,f.o.position.z)+.03;if(f.o.position.y<gy){f.o.position.y=gy;f.v.multiplyScalar(.4);f.v.y=Math.abs(f.v.y)*.3}}
     if(k>=1){opsRoot.remove(f.o);if(f.o.geometry&&f.k==='line')f.o.geometry.dispose();FX.splice(i,1)}}
   // HUD
-  hitMarkT-=dt;$('xh').classList.toggle('hit',hitMarkT>0);
+  hitMarkT-=dt;$('xh').classList.toggle('hit',hitMarkT>0);opsMarks();
   $('hullI').style.width=Math.max(0,hull).toFixed(0)+'%';$('opsWave').textContent='WAVE '+Math.min(wave+1,WAVES.length)+'/'+WAVES.length;
   $('opsLeft').textContent=core&&!core.dead&&!EN.length?'CORE '+Math.max(0,Math.ceil(core.hp/core.max*100))+'%':'HOSTILES '+EN.length;
   $('ammo').innerHTML=reloadT>0?'RELOADING':ammo+' <small>/ 30</small>'}
 let camShake=0;
+/* ---- targeting & aim ---- */
+const SENS=[['LOW',.65],['MED',1],['HIGH',1.5]];let sensI=1,autoFire=true,assist=true;
+try{sensI=+(localStorage.getItem('bbSens')??1);autoFire=localStorage.getItem('bbAuto')!=='0';assist=localStorage.getItem('bbAssist')!=='0'}catch(_){}
+function optDraw(){$('optAuto').classList.toggle('on',autoFire);$('optAssist').classList.toggle('on',assist);$('optSens').textContent='LOOK: '+SENS[sensI][0];
+  try{localStorage.setItem('bbSens',sensI);localStorage.setItem('bbAuto',autoFire?'1':'0');localStorage.setItem('bbAssist',assist?'1':'0')}catch(_){}}
+$('optAuto').onclick=()=>{autoFire=!autoFire;optDraw()};$('optAssist').onclick=()=>{assist=!assist;optDraw()};$('optSens').onclick=()=>{sensI=(sensI+1)%3;optDraw()};
+['optAuto','optAssist','optSens'].forEach(id=>$(id).addEventListener('pointerdown',e=>e.stopPropagation()));optDraw();
+let aimTgt=null,aimTgtAng=9,aimTgtObj=null;const aimTgtPos=new THREE.Vector3(),_ad=new THREE.Vector3(),_ap=new THREE.Vector3();
+const magnetAng=e=>{const d=Math.max(4,cam.position.distanceTo(aimTgtPos));return Math.min(.09,(e.big?1.1:.75)/d+.012)};
+function aimDelta(dx,dy){const fr=(assist&&aimTgt&&aimTgtAng<magnetAng(aimTgt)*1.6)?.55:1,k=SENS[sensI][1]*fr;yaw-=dx*.0052*k;opsPitch=Math.max(-1.1,Math.min(1.1,opsPitch-dy*.0045*k))}
+function opsLook(dt){const cv2=v=>Math.sign(v)*Math.pow(Math.abs(v),1.7),k=SENS[sensI][1]*((assist&&aimTgt&&aimTgtAng<.06)?.55:1);
+  const lx=dz(SR.x)+((keys.KeyE?1:0)-(keys.KeyQ?1:0)),ly=dz(SR.y);yaw-=cv2(lx)*2.6*k*dt;opsPitch=Math.max(-1.1,Math.min(1.1,opsPitch+cv2(ly)*1.8*k*dt));
+  // find best target near the crosshair
+  aimTgt=null;aimTgtAng=9;if(opsState!=='fight'&&opsState!=='inter')return;cam.getWorldDirection(_ad);
+  const cand=EN.filter(e=>!!e.inside===insideLab).map(e=>({o:e.g,pos:e.g.position,big:e.heavy,e}));if(core&&!core.dead&&!insideLab)cand.push({pos:_ap.copy(core.g.position).setY(core.g.position.y+5.2).clone(),big:true,core:true});
+  cand.forEach(c=>{const v=c.pos.clone().sub(cam.position),dist=v.length();if(dist>60)return;const a=v.normalize().angleTo(_ad);if(a<aimTgtAng){aimTgtAng=a;aimTgt=c;aimTgtPos.copy(c.pos)}});
+  if(aimTgt&&assist){const lim=magnetAng(aimTgt)*2.2;if(aimTgtAng<lim){const v=aimTgtPos.clone().sub(cam.position),ty=Math.atan2(v.x,v.z),tp=Math.atan2(v.y,Math.hypot(v.x,v.z));
+    const pull=Math.min(1,dt*(2.2+(Math.hypot(vel.x,vel.z)>.3?1.2:0)))*(1-aimTgtAng/lim);yaw+=wrapA(ty-yaw)*pull;opsPitch+=(tp-opsPitch)*pull}}
+  const lock=aimTgt&&aimTgtAng<magnetAng(aimTgt);$('xh').classList.toggle('lock',!!lock);
+  if(autoFire&&lock&&!(aimTgt.core&&core&&core.sh.visible)&&fireCD<=0&&reloadT<=0)fire()}
+// on-screen markers + edge arrows
+const MK=[];function mkEl(i){if(!MK[i]){const m=document.createElement('div');m.className='mk';m.innerHTML='<i><b></b></i>';const a=document.createElement('div');a.className='ar';$('marks').append(m,a);MK[i]={m,a,bar:m.querySelector('b')}}return MK[i]}
+function opsMarks(){const W2=innerWidth,H2=innerHeight,list=EN.filter(e=>!!e.inside===insideLab).map(e=>({p:e.g.position,big:e.heavy,hp:e.hp/(e.heavy?9:3),e}));
+  if(core&&!core.dead&&!insideLab)list.push({p:_ap.copy(core.g.position).setY(core.g.position.y+5.2).clone(),big:true,hp:core.hp/core.max,core:true});
+  list.forEach((it,i)=>{const M=mkEl(i);const v=it.p.clone().project(cam),behind=v.z>1;let x=(v.x*.5+.5)*W2,y=(-v.y*.5+.5)*H2;
+    const on=!behind&&x>20&&x<W2-20&&y>20&&y<H2-20;
+    if(on){M.m.style.display='block';M.a.style.display='none';const d=cam.position.distanceTo(it.p),sz=Math.max(18,Math.min(60,(it.big?60:40)*8/d));
+      M.m.style.width=M.m.style.height=sz+'px';M.m.style.margin=(-sz/2)+'px 0 0 '+(-sz/2)+'px';M.m.style.transform=`translate(${x}px,${y}px)`;M.m.className='mk'+(it.big?' big':'')+((aimTgt&&(aimTgt.e===it.e&&!it.core||aimTgt.core&&it.core)&&aimTgtAng<magnetAng(aimTgt))?' lock':'');M.bar.style.width=Math.max(0,it.hp*100)+'%'}
+    else{M.m.style.display='none';M.a.style.display='block';if(behind){x=W2-x;y=H2-y}const cx=W2/2,cy=H2/2;let dx=x-cx,dy=y-cy;if(behind&&Math.abs(dy)<1)dy=1;const ang=Math.atan2(dy,dx),r=Math.min(cx-34,cy-44);
+      const ex=cx+Math.cos(ang)*r*1.0,ey=cy+Math.sin(ang)*Math.min(r,cy-44);M.a.className='ar'+(it.big?' big':'');M.a.style.transform=`translate(${Math.max(26,Math.min(W2-26,cx+Math.cos(ang)*(cx-30)))}px,${Math.max(60,Math.min(H2-30,cy+Math.sin(ang)*(cy-40)))}px) rotate(${ang+Math.PI/2}rad)`}});
+  for(let i=list.length;i<MK.length;i++){MK[i].m.style.display='none';MK[i].a.style.display='none'}
+  dmgT-=.016;if(dmgT<=0)$('dmgDir').style.opacity=0}
+let dmgT=0;function dmgFrom(v){const a=Math.atan2(-v.x,-v.z),rel=wrapA(a-yaw);const el=$('dmgDir');el.style.transform=`rotate(${-rel}rad)`;el.style.opacity=1;dmgT=.6}
+// computer: pointer-lock mouse aim + click to fire
+cv.addEventListener('click',()=>{if(opsOn&&opsState!=='dead'&&opsState!=='win'&&matchMedia('(pointer:fine)').matches&&document.pointerLockElement!==cv){try{cv.requestPointerLock()}catch(_){}}});
+addEventListener('mousemove',e=>{if(opsOn&&document.pointerLockElement===cv)aimDelta(e.movementX*.8,e.movementY*.8)});
+addEventListener('mousedown',e=>{if(opsOn&&document.pointerLockElement===cv&&e.button===0)opsFireHeld=true});
+addEventListener('mouseup',e=>{if(e.button===0&&document.pointerLockElement===cv)opsFireHeld=false});
 function opsWin(){opsState='win';radio('WARDEN is offline. The doors are opening. Colonists are going home. Outstanding work, BB-7.');banner('COLONY SECURED',4);
   setTimeout(()=>{if(!opsOn)return;$('endT').textContent='MISSION COMPLETE';$('endTag').textContent='DEBRIEF';
     $('endP').innerHTML='WARDEN’s core is down and all forty colonists are safely back inside.<br><br>Drones disabled: '+kills+' &middot; Accuracy: '+(shots?Math.round(hits/shots*100):0)+'% &middot; Time: '+Math.floor(opsTime/60)+':'+String(Math.floor(opsTime%60)).padStart(2,'0');$('opsEnd').classList.add('show')},3500)}
@@ -1504,6 +1556,7 @@ function frame(now){requestAnimationFrame(frame);
   let turn=dz(SR.x)+((keys.KeyE||keys.ArrowRight?1:0)-(keys.KeyQ||keys.ArrowLeft?1:0));
   mx=Math.max(-1,Math.min(1,mx));my=Math.max(-1,Math.min(1,my));turn=Math.max(-1,Math.min(1,turn));
   if(armBusy()){mx=my=turn=0;jetTap=false;held.jet=held.dive=false}
+  if(opsOn){opsLook(dt);turn=0}
   const fx=Math.sin(yaw),fz=Math.cos(yaw),lx=Math.cos(yaw),lz=-Math.sin(yaw);   // forward and local +x (robot's left)
   const M=opsOn?{v:2.7,w:2.2}:toddler?{v:1,w:1.2}:MODES[mode],h=(sitting?.33:.55),pos=robot.position;
   const ground=surfaceAt(pos.x,pos.z,.2);
