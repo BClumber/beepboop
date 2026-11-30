@@ -48,9 +48,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05060a;color:var(--in
 body.easy .stick.r{display:none}
 body.easy .btns{bottom:calc(env(safe-area-inset-bottom) + 18px);right:calc(env(safe-area-inset-right) + 18px)}
 body.easy #bJet{grid-column:1 / span 2;justify-self:center;width:88px;height:88px;font-size:15px;order:9}
+#bArm{display:none;grid-column:1 / span 2;justify-self:center;width:74px;height:74px;font-size:14px;background:#1f9a55;border-color:#9ff0bf;color:#fff;order:8}#bArm.show{display:block}#bArm.drop{background:#d9822b;border-color:#ffd9a8}
 body.toddler .stick.r,body.toddler #bDive,body.toddler #bSit,body.toddler #bSpd,body.toddler #bCam,body.toddler .read,body.toddler .status{display:none}
 body.toddler .stick.l{width:184px;height:184px}body.toddler .knob{width:84px;height:84px;margin:-42px 0 0 -42px}
-body.toddler .btns{grid-template-columns:1fr}body.toddler #bJet{width:124px;height:124px;font-size:21px;grid-column:auto;border-width:4px}
+body.toddler .btns{grid-template-columns:1fr}body.toddler #bArm{width:104px;height:104px;font-size:19px;grid-column:auto;border-width:4px}body.toddler #bJet{width:124px;height:124px;font-size:21px;grid-column:auto;border-width:4px}
 @media(max-width:520px){.read{font-size:12px;gap:3px 8px;padding:5px 9px}.fuel{width:44px}.status{font-size:12px}.chip{min-height:38px;font-size:13px;padding:0 11px}
   .stick{width:128px;height:128px}.btns{grid-template-columns:repeat(2,52px)}.btn{width:52px;height:52px}body.easy #bJet{width:84px;height:84px}.card{padding:12px 18px 10px}}
 @media(max-height:460px){.stick{width:118px;height:118px}.btns{bottom:calc(env(safe-area-inset-bottom) + 18px);right:calc(env(safe-area-inset-right) + 150px)}.status{display:none}.chip{min-height:36px;font-size:13px;padding:0 10px}}
@@ -73,13 +74,13 @@ body.toddler .btns{grid-template-columns:1fr}body.toddler #bJet{width:124px;heig
 <div class="stick l" id="sl"><span>Walk</span><div class="knob"></div></div>
 <div class="stick r" id="sr"><span>Turn</span><div class="knob"></div></div>
 <div class="btns">
-  <button class="btn hot" id="bJet">JET</button><button class="btn" id="bDive">DIVE</button>
+  <button class="btn" id="bArm">GRAB</button><button class="btn hot" id="bJet">JET</button><button class="btn" id="bDive">DIVE</button>
   <button class="btn" id="bSit">SIT</button><button class="btn" id="bSpd">WALK</button>
   <button class="btn" id="bCam">CAM</button>
 </div>
 <div id="bye"><div class="moon"></div><span class="zz" style="left:58%;top:22%">z</span><span class="zz" style="left:61%;top:19%;animation-delay:1s">Z</span><h1>All done!</h1><p>BeepBoop is sleepy. Night-night!</p><button id="byeHold">Grown-ups: hold 3 seconds to keep playing<i></i></button></div>
 <div class="card" id="card"><canvas id="cardCv" width="300" height="300"></canvas><div id="cardTxt"></div></div>
-<div class="hint" id="hint">Push the stick the way you want to go, or just tap the ground and the robot walks there.<br>Drag the screen to look around, pinch to zoom.<br>Walk into a crate or ledge to climb onto it. Tap <b>JUMP</b> to jump, hold it to fly. Stand on a <b>FUEL</b> pad to refill.<br>Find the floating tokens to learn colors, shapes, 3D shapes, numbers and letters.</div>
+<div class="hint" id="hint">Push the stick the way you want to go, or just tap the ground and the robot walks there.<br>Drag the screen to look around, pinch to zoom.<br>Walk up to a toy and tap <b>GRAB</b> to pick it up with the arm, then <b>DROP</b> it in the basket.<br>Walk into a crate or ledge to climb onto it. Tap <b>JUMP</b> to jump, hold it to fly. Stand on a <b>FUEL</b> pad to refill.<br>Find the floating tokens to learn colors, shapes, 3D shapes, numbers and letters.</div>
 <script src="three.min.js"></script>
 <script>
 {
@@ -230,6 +231,28 @@ function ik(l,dz,dy,dx){const roll=Math.atan2(dx,-dy);l.abd.rotation.z=roll;cons
   const d=Math.min(Math.max(Math.hypot(dz,yy),.12),L1+L2-.003),a=Math.atan2(-dz,-yy);
   const al=Math.acos((L1*L1+d*d-L2*L2)/(2*L1*d)),be=Math.acos((L1*L1+L2*L2-d*d)/(2*L1*L2));
   l.hip.rotation.x=a+al;l.knee.rotation.x=-(Math.PI-be)}
+
+/* ---------- manipulator arm (Spot-style, folds along the back) ---------- */
+const AU=.42,AF=.40,AGRIP=.17,ASH=new THREE.Vector3(0,.17,.30);
+const armS=new THREE.Group();armS.position.copy(ASH);body.add(armS);
+put(armS,cyl(.07,.08,.05,20),mDark,0,-.025,0);put(armS,cyl(.05,.05,.07,16),mPaint,0,.015,0);
+const armP=new THREE.Group();armP.position.y=.04;armS.add(armP);
+put(armP,cyl(.045,.045,.1,16),mDark).rotation.z=Math.PI/2;
+put(armP,rbox(.06,.065,AU,.025),mPaint,-.035,0,AU/2);
+const armE=new THREE.Group();armE.position.z=AU;armP.add(armE);
+put(armE,cyl(.042,.042,.15,16),mDark).rotation.z=Math.PI/2;
+put(armE,rbox(.055,.055,AF,.022),mPaint,.035,0,AF/2);put(armE,rbox(.04,.012,AF*.7,.005),mTrim,.035,.03,AF/2);
+const armW=new THREE.Group();armW.position.set(.035,0,AF);armE.add(armW);
+put(armW,cyl(.036,.036,.08,14),mDark).rotation.z=Math.PI/2;put(armW,rbox(.075,.07,.09,.02),mDark,0,0,.06);
+put(armW,new THREE.SphereGeometry(.012,8,6),mLed,0,.04,.07);
+const jawA=new THREE.Group(),jawB=new THREE.Group();jawA.position.set(0,.025,.1);jawB.position.set(0,-.025,.1);armW.add(jawA,jawB);
+put(jawA,rbox(.055,.018,.12,.008),mPaint,0,0,.06);put(jawA,rbox(.05,.01,.03,.004),mRubber,0,-.012,.105);
+put(jawB,rbox(.055,.018,.12,.008),mPaint,0,0,.06);put(jawB,rbox(.05,.01,.03,.004),mRubber,0,.012,.105);
+const armGrip=new THREE.Group();armGrip.position.set(0,0,AGRIP);armW.add(armGrip);
+const ASTOW={y:0,p:Math.PI+.06,e:Math.PI-.08,w:.32};
+function armIK(r,h){const d=Math.min(Math.max(Math.hypot(r,h),.16),AU+AF-.01),t0=Math.atan2(-h,r);
+  const al=Math.acos(Math.min(1,(AU*AU+d*d-AF*AF)/(2*AU*d))),be=Math.acos(Math.min(1,(AU*AU+AF*AF-d*d)/(2*AU*AF)));
+  const p=t0-al,e=Math.PI-be;return{p,e,w:Math.PI/2-(p+e)}}
 
 /* ---------- robot colour schemes ---------- */
 const THEMES={blue:{n:'Blue',acc:'#3d9bff',k1:'#9fd0ff',k2:'#1452b8',on:'#04142e',paint:0x2a6fd8},
@@ -1007,7 +1030,7 @@ const nextCam=()=>{camMode=(camMode+1)%3;$('bCam').textContent=CAMS[camMode]};
 const nextMode=()=>{mode=(mode+1)%3;$('bSpd').textContent=MODES[mode].n};
 $('bSit').addEventListener('click',toggleSit);$('bCam').addEventListener('click',nextCam);$('bSpd').addEventListener('click',nextMode);
 const keys={};
-addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();try{document.activeElement&&document.activeElement.blur()}catch(_){}}if(e.repeat)return;keys[e.code]=1;if(e.code==='Space'){jetTap=true;held.jet=true}if(e.code.startsWith('Shift'))held.dive=true;
+addEventListener('keydown',e=>{if(e.code==='KeyG'&&!e.repeat)armPress();if(e.code==='Space'){e.preventDefault();try{document.activeElement&&document.activeElement.blur()}catch(_){}}if(e.repeat)return;keys[e.code]=1;if(e.code==='Space'){jetTap=true;held.jet=true}if(e.code.startsWith('Shift'))held.dive=true;
   if(e.code==='KeyC')nextCam();if(e.code==='KeyX')toggleSit();if(e.code==='KeyR')nextMode();hideHint()});
 addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')held.jet=false;if(e.code.startsWith('Shift'))held.dive=false});
 /* drag to look, pinch to zoom */
@@ -1019,7 +1042,85 @@ const guide=new THREE.Group();{const sh=new THREE.Shape();[[0,.62],[.42,.12],[.1
   const gg=new THREE.ShapeGeometry(sh);gg.scale(1.35,1.35,1);gg.rotateX(-Math.PI/2);gg.scale(1,1,-1);
   const out=new THREE.Mesh(gg,new THREE.MeshBasicMaterial({color:0x1d1d2b,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));out.scale.set(1.18,1,1.14);out.position.y=-.005;
   guide.add(out,new THREE.Mesh(gg,new THREE.MeshBasicMaterial({color:0xffd23f,toneMapped:false,transparent:true,depthWrite:false,side:THREE.DoubleSide})))}guide.visible=false;scene.add(guide);
+const TOY_COL=[['red','#e8322f'],['blue','#2f7df6'],['yellow','#ffc400'],['green','#2fb84a'],['orange','#ff8a1f'],['purple','#8a4be0']];
+const TOY_KIND=[['ball',.12],['block',.11],['ring',.06],['star',.05],['cone',.12],['cup',.1]];
+const toys=[],basketIn=[];let toyWorld=null,toysDone=0,toyRespawn=0;
+function makeToy(kind,hex){const c=new THREE.Color(hex).convertSRGBToLinear(),m=new THREE.MeshStandardMaterial({color:c,roughness:.45,emissive:c,emissiveIntensity:.08});let g;
+  switch(kind){case'ball':g=new THREE.SphereGeometry(.12,24,16);break;case'block':g=rbox(.22,.22,.22,.03);break;case'ring':g=new THREE.TorusGeometry(.12,.05,14,28);g.rotateX(Math.PI/2);break;
+    case'star':{const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2,rr=i%2?.07:.16;i?sh.lineTo(Math.sin(a)*rr,Math.cos(a)*rr):sh.moveTo(Math.sin(a)*rr,Math.cos(a)*rr)}g=new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:2});g.center();g.rotateX(Math.PI/2);break}
+    case'cone':g=new THREE.ConeGeometry(.12,.24,24);break;default:g=new THREE.CylinderGeometry(.1,.08,.2,24,1,true);m.side=THREE.DoubleSide}
+  const o=new THREE.Mesh(g,m);o.castShadow=true;return o}
+const basket=new THREE.Group();{const bm=new THREE.MeshStandardMaterial({color:lin('#a8743a'),roughness:.85}),bd=new THREE.MeshStandardMaterial({color:lin('#7a4f22'),roughness:.9});
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(.5,.42,.42,28,4,true),bm);wall.material.side=THREE.DoubleSide;wall.position.y=.21;basket.add(wall);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(.42,28),bd);fl.rotation.x=-Math.PI/2;fl.position.y=.02;basket.add(fl);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.5,.03,8,32),bd);rim.rotation.x=Math.PI/2;rim.position.y=.42;basket.add(rim);
+  for(let i=0;i<14;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(.02,.42,.012),bd);const a=i/14*Math.PI*2;st.position.set(Math.sin(a)*.465,.21,Math.cos(a)*.465);st.rotation.y=a;st.rotation.x=Math.cos(a)*0;basket.add(st)}
+  const lab=document.createElement('canvas');lab.width=256;lab.height=64;const lg=lab.getContext('2d');lg.fillStyle='#fff7e6';lg.fillRect(0,0,256,64);lg.fillStyle='#7a4f22';lg.font='bold 40px sans-serif';lg.textAlign='center';lg.fillText('TOYS',128,47);
+  const lt=new THREE.CanvasTexture(lab);lt.encoding=THREE.sRGBEncoding;const tag=new THREE.Mesh(new THREE.PlaneGeometry(.42,.1),new THREE.MeshStandardMaterial({map:lt,roughness:.8}));tag.position.set(0,.26,.5);basket.add(tag);
+  shad(basket)}scene.add(basket);
+const flatAt=(x,z)=>Math.abs(surfaceAt(x,z)-terrainH(x,z))<.04&&Math.abs(terrainH(x+.6,z)-terrainH(x-.6,z))<.25&&Math.abs(terrainH(x,z+.6)-terrainH(x,z-.6))<.25;
+function spawnToys(){toys.forEach(o=>scene.remove(o.m));basketIn.forEach(o=>scene.remove(o.m));toys.length=0;basketIn.length=0;toysDone=0;toyRespawn=0;toyWorld=W.id;
+  if(arm.toy){armGrip.remove(arm.toy.m);arm.toy=null}arm.st='stow';arm.t=0;
+  let bx=2.4,bz=1.6;for(const [x,z] of [[2.4,1.6],[-2.4,1.6],[2.6,-2.6],[-2.6,-2.6],[3.5,0]])if(flatAt(x,z)){bx=x;bz=z;break}
+  basket.position.set(bx,terrainH(bx,bz),bz);
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};const pts=[];
+  for(let k=0;k<400&&pts.length<6;k++){const a=rnd()*Math.PI*2,r=2.6+rnd()*6,x=Math.sin(a)*r,z=-1+Math.cos(a)*r;
+    if(!flatAt(x,z))continue;if(Math.hypot(x-bx,z-bz)<1.8||Math.hypot(x,z+1)<1.8)continue;if(pts.some(([px,pz])=>Math.hypot(px-x,pz-z)<1.7))continue;pts.push([x,z])}
+  pts.forEach(([x,z],i)=>{const [cn,hex]=TOY_COL[i%6],[kind,rad]=TOY_KIND[i%6],m=makeToy(kind,hex);m.position.set(x,surfaceAt(x,z)+rad,z);m.rotation.y=i;scene.add(m);
+    toys.push({m,kind,rad,cn,name:cn+' '+kind,fall:0})})}
+const arm={st:'stow',t:0,toy:null,drop:null,cur:{...ASTOW,j:.08}};
+const armBusy=()=>['reach','close','lift','lower','open','ret'].includes(arm.st);
+const _av=new THREE.Vector3(),_aw=new THREE.Vector3();
+function armLocal(w){_av.copy(w);body.worldToLocal(_av);_av.sub(ASH);_av.y-=.04;return{yaw:Math.atan2(_av.x,_av.z),r:Math.hypot(_av.x,_av.z),h:_av.y}}
+function inReach(w){robot.updateMatrixWorld(true);const L=armLocal(w),d=Math.hypot(L.r,L.h+AGRIP);return Math.abs(L.yaw)<1.4&&L.r>.22&&L.r<.86&&d<AU+AF-.03}
+function grabTarget(){let best=null,bd=1e9;const pos=robot.position;toys.forEach(o=>{if(o.fall)return;const d=Math.hypot(o.m.position.x-pos.x,o.m.position.z-pos.z);if(d<bd){bd=d;best=o}});return best?{toy:best,d:bd}:null}
+function startGrab(o){arm.st='reach';arm.t=0;arm.tgt=o;goTo=null;goMark.visible=false;tone(520,700,.12,'triangle',.1)}
+function basketTop(){return _aw.set(basket.position.x,basket.position.y+.75,basket.position.z)}
+function startDrop(){if(!arm.toy)return;const inB=inReach(basketTop());arm.drop=inB?'basket':'ground';
+  if(!inB){const fx=Math.sin(yaw),fz=Math.cos(yaw),x=robot.position.x+fx*1.05,z=robot.position.z+fz*1.05;arm.dropW=new THREE.Vector3(x,surfaceAt(x,z)+arm.toy.rad,z)}
+  else arm.dropW=basketTop().clone();arm.st='lower';arm.t=0;goTo=null;goMark.visible=false}
+function armPress(){if(gameOver||ride||grind)return;if(armBusy())return;hideHint();
+  if(arm.toy){if(easy&&!inReach(basketTop())&&Math.hypot(basket.position.x-robot.position.x,basket.position.z-robot.position.z)<4.5){goTo={x:basket.position.x,z:basket.position.z,act:'drop'};goBlock=0;goMark.visible=false;return}startDrop();return}
+  const g=grabTarget();if(!g)return;if(inReach(g.toy.m.position)){startGrab(g.toy);return}
+  if(easy&&g.d<3){goTo={x:g.toy.m.position.x,z:g.toy.m.position.z,act:'grab',toy:g.toy};goBlock=0;goMark.visible=false}}
+$('bArm').addEventListener('pointerdown',e=>{e.preventDefault();armPress()});
+function armUpdate(dt){const pos=robot.position;if(toyWorld!==W.id)spawnToys();
+  robot.updateMatrixWorld(true);arm.t+=dt;let P=null,jaw=.08,L;
+  const aimAt=(w,lift)=>{L=armLocal(w);const q=armIK(L.r,L.h+AGRIP+lift);return{y:L.yaw,...q}};
+  const carryP=()=>({y:0,...armIK(.56,.1)});
+  if(arm.st==='stow'){P=ASTOW}
+  else if(arm.st==='carry'){P=carryP();jaw=.13}
+  else if(arm.st==='reach'){const o=arm.tgt;if(!o||o.fall){arm.st='ret';arm.t=0}else{P=aimAt(o.m.position,arm.t<.6?.2:Math.max(0,.2-(arm.t-.6)*.6));jaw=.55;if(arm.t>1.05){arm.st='close';arm.t=0}}}
+  else if(arm.st==='close'){P=aimAt(arm.tgt.m.position,0);jaw=.55-Math.min(1,arm.t/.25)*.42;
+    if(arm.t>.28){const o=arm.tgt;toys.splice(toys.indexOf(o),1);arm.toy=o;armGrip.attach(o.m);arm.st='lift';arm.t=0;tone(300,260,.08,'square',.08);speak(o.cn[0].toUpperCase()+o.cn.slice(1)+' '+o.kind+'!');
+      if(o.kind==='ring'||o.kind==='star')o.m.userData.yo=0;}}
+  else if(arm.st==='lift'){P=carryP();jaw=.13;if(arm.t>.7){arm.st='carry';arm.t=0}}
+  else if(arm.st==='lower'){const w=arm.dropW;P=aimAt(w,arm.drop==='basket'?.05:(arm.t<.5?.25:Math.max(0,.25-(arm.t-.5)*.6)));jaw=.13;if(arm.t>1.0){arm.st='open';arm.t=0}}
+  else if(arm.st==='open'){P=aimAt(arm.dropW,arm.drop==='basket'?.05:0);jaw=.13+Math.min(1,arm.t/.2)*.42;
+    if(arm.toy&&arm.t>.12){const o=arm.toy;arm.toy=null;scene.attach(o.m);o.m.rotation.set(0,o.m.rotation.y,0);
+      if(arm.drop==='basket'){const n=basketIn.length,a=n*2.4,rr=n?.2:0;o.restY=basket.position.y+.03+o.rad+Math.floor(n/4)*.12;o.tx=basket.position.x+Math.sin(a)*rr;o.tz=basket.position.z+Math.cos(a)*rr;o.fall=1;basketIn.push(o);toysDone++;
+        const left=toys.length,cnt=['','One','Two','Three','Four','Five','Six'][toysDone]||toysDone;ding();
+        if(!left){speak('All the toys are in the basket! Clean-up champion!');toyRespawn=5;tone(523,523,.15,'triangle',.15);tone(659,659,.15,'triangle',.15,.15);tone(784,1046,.35,'triangle',.15,.3)}
+        else speak(pick(PRAISE)+' '+cnt+' in the basket!')}
+      else{o.restY=surfaceAt(o.m.position.x,o.m.position.z)+o.rad;o.tx=o.m.position.x;o.tz=o.m.position.z;o.fall=1;toys.push(o);tone(400,250,.1,'sine',.1)}}
+    if(arm.t>.35){arm.st='ret';arm.t=0}}
+  else if(arm.st==='ret'){P=ASTOW;if(arm.t>.7){arm.st='stow';arm.t=0}}
+  const c=arm.cur,k=1-Math.exp(-dt*(armBusy()?7:5)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  c.y+=wrap(P.y-c.y)*k;c.p+=(P.p-c.p)*k;c.e+=(P.e-c.e)*k;c.w+=wrap(P.w-c.w)*k;c.j+=(jaw-c.j)*Math.min(1,dt*12);
+  armS.rotation.y=c.y;armP.rotation.x=c.p;armE.rotation.x=c.e;armW.rotation.x=c.w;jawA.rotation.x=-c.j;jawB.rotation.x=c.j;
+  if(arm.toy){arm.toy.m.position.lerp(_av.set(0,0,0),Math.min(1,dt*10))}
+  [...toys,...basketIn].forEach(o=>{if(!o.fall)return;o.fall+=dt*3;const m=o.m.position;m.x+=(o.tx-m.x)*Math.min(1,dt*8);m.z+=(o.tz-m.z)*Math.min(1,dt*8);m.y=Math.max(o.restY,m.y-dt*(1+o.fall*2));if(m.y<=o.restY+.001&&Math.hypot(o.tx-m.x,o.tz-m.z)<.01)o.fall=0});
+  if(toyRespawn>0){toyRespawn-=dt;if(toyRespawn<=0)spawnToys()}
+  // button
+  const btn=$('bArm');let lab=null;
+  if(!gameOver&&!ride&&!grind&&!armBusy()){if(arm.toy)lab=inReach(basketTop())||(easy&&Math.hypot(basket.position.x-pos.x,basket.position.z-pos.z)<4.5)?'basket':'drop';
+    else{const g=grabTarget();if(g&&(inReach(g.toy.m.position)||(easy&&g.d<3)))lab='grab'}}
+  btn.classList.toggle('show',!!lab);btn.classList.toggle('drop',!!lab&&lab!=='grab');if(lab)btn.textContent=lab==='grab'?'GRAB':lab==='basket'?'IN BASKET':'DROP'}
 function tapGo(px,py){const r=cv.getBoundingClientRect();ndc.set((px-r.left)/r.width*2-1,-(py-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+  if(!armBusy()){const tm=toys.filter(o=>!o.fall).map(o=>o.m),th=ray.intersectObjects(arm.toy?[basket]:[...tm,basket],true)[0];
+    if(th){if(arm.toy){if(inReach(basketTop()))startDrop();else{goTo={x:basket.position.x,z:basket.position.z,act:'drop'};goBlock=0}tone(660,990,.12,'sine',.12);return}
+      let o=th.object;while(o.parent&&!tm.includes(o)&&o!==basket)o=o.parent;const toy=toys.find(q=>q.m===o);
+      if(toy){if(inReach(toy.m.position))startGrab(toy);else{goTo={x:toy.m.position.x,z:toy.m.position.z,act:'grab',toy};goBlock=0}tone(660,990,.12,'sine',.12);return}}}
   const objs=tokens.filter(k=>!k.got).map(k=>k.spr),hit=ray.intersectObjects(objs,true)[0];let tx,tz;
   if(hit){let o=hit.object;while(o.parent&&!objs.includes(o))o=o.parent;tx=o.position.x;tz=o.position.z}
   else{const o=ray.ray.origin,d=ray.ray.direction;let ok=false;for(let s2=.5;s2<150;s2+=.3){const x=o.x+d.x*s2,y=o.y+d.y*s2,z=o.z+d.z*s2;if(y<=surfaceAt(x,z)){tx=x;tz=z;ok=true;break}}if(!ok)return}
@@ -1071,13 +1172,15 @@ function frame(now){requestAnimationFrame(frame);
   let mx=dz(SL.x)+((keys.KeyD?1:0)-(keys.KeyA?1:0)),my=dz(SL.y)+((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0));
   let turn=dz(SR.x)+((keys.KeyE||keys.ArrowRight?1:0)-(keys.KeyQ||keys.ArrowLeft?1:0));
   mx=Math.max(-1,Math.min(1,mx));my=Math.max(-1,Math.min(1,my));turn=Math.max(-1,Math.min(1,turn));
+  if(armBusy()){mx=my=turn=0;jetTap=false;held.jet=held.dive=false}
   const fx=Math.sin(yaw),fz=Math.cos(yaw),lx=Math.cos(yaw),lz=-Math.sin(yaw);   // forward and local +x (robot's left)
   const M=toddler?{v:1,w:1.2}:MODES[mode],h=(sitting?.33:.55),pos=robot.position;
   const ground=surfaceAt(pos.x,pos.z,.2);
   const pvF=vF;
   let eMag=0,eHead=yaw,eX=0,eZ=0;
   if(easy){eMag=Math.min(1,Math.hypot(mx,my));if(eMag>0){const cfx=-Math.sin(camAng),cfz=-Math.cos(camAng);eX=cfx*my-cfz*mx;eZ=cfz*my+cfx*mx;const el=Math.hypot(eX,eZ)||1;eX/=el;eZ/=el;eHead=Math.atan2(eX,eZ)}}
-  if(easy&&goTo){if(eMag>0||ride||grind){goTo=null;goMark.visible=false}else{const gx=goTo.x-pos.x,gz=goTo.z-pos.z,gd=Math.hypot(gx,gz);if(gd<.6){goTo=null;goMark.visible=false}else{eMag=Math.min(1,.4+gd/2.5);eX=gx/gd;eZ=gz/gd;eHead=Math.atan2(eX,eZ)}}}
+  if(goTo&&goTo.act){if(goTo.act==='grab'&&(!toys.includes(goTo.toy)||goTo.toy.fall||arm.toy))goTo=null;else if(goTo.act==='grab'&&inReach(goTo.toy.m.position)){startGrab(goTo.toy)}else if(goTo.act==='drop'&&(!arm.toy||inReach(basketTop()))){if(arm.toy)startDrop();else goTo=null}}
+  if(easy&&goTo){if(eMag>0||ride||grind){goTo=null;goMark.visible=false}else{const gx=goTo.x-pos.x,gz=goTo.z-pos.z,gd=Math.hypot(gx,gz);if(gd<(goTo.act?.35:.6)){goTo=null;goMark.visible=false}else{eMag=Math.min(1,(goTo.act?.3:.4)+gd/(goTo.act?3.5:2.5));eX=gx/gd;eZ=gz/gd;eHead=Math.atan2(eX,eZ)}}}
   grindCD=Math.max(0,grindCD-dt);hop=null;rideOffer=null;
   if(W.id==='fun'&&!ride&&!grind&&!climb&&grounded&&RIDES.wheel){
     if(Math.hypot(pos.x-RIDES.wheel.c.x,pos.z-RIDES.wheel.c.z)<6.5)rideOffer=RIDES.wheel;
@@ -1226,10 +1329,11 @@ function frame(now){requestAnimationFrame(frame);
     }else{l.fy=undefined;if(ride){ik(l,l.sz>0?.1:-.08,-.24,0);return}if(grind){ik(l,-l.sz*.05,-.5,-l.sx*.2);return}const pd=W.g===0?Math.sin(t*2.2+l.off)*.07:0;ik(l,.04*l.sz+pd,-.5+(vel.y>0?.06:0),0)}});
 
   /* tokens */
+  armUpdate(dt);
   tokens.forEach(tk=>{if(tk.got)return;tk.spr.position.y=tk.base+Math.sin(t*2+tk.ph)*.12;
     if(tk.is3d){tk.spr.rotation.y+=dt*1.1;tk.spr.rotation.x=Math.sin(t*.8+tk.ph)*.25}else{const s=.85+Math.sin(t*3+tk.ph)*.05;tk.spr.scale.set(s,s,s)}
     tmp.set(pos.x,pos.y+body.position.y,pos.z);if(tmp.distanceTo(tk.spr.position)<1.15)collect(tk)});
-  {let gt=null,gd=1e9;if(toddler&&topic!=='Off'&&!ride&&!grind)tokens.forEach(tk=>{if(tk.got)return;const d=Math.hypot(tk.spr.position.x-pos.x,tk.spr.position.z-pos.z);if(d<gd){gd=d;gt=tk}});
+  {let gt=null,gd=1e9;if(toddler&&arm.toy&&!ride&&!grind){gt={spr:basket};gd=Math.hypot(basket.position.x-pos.x,basket.position.z-pos.z)}else if(toddler&&topic!=='Off'&&!ride&&!grind)tokens.forEach(tk=>{if(tk.got)return;const d=Math.hypot(tk.spr.position.x-pos.x,tk.spr.position.z-pos.z);if(d<gd){gd=d;gt=tk}});
     guide.visible=!!gt&&gd>2.8;if(guide.visible){const ga=Math.atan2(gt.spr.position.x-pos.x,gt.spr.position.z-pos.z),gr=2+Math.sin(t*5)*.15,gx=pos.x+Math.sin(ga)*gr,gz=pos.z+Math.cos(ga)*gr;guide.position.set(gx,Math.max(surfaceAt(gx,gz),pos.y-.55)+.14,gz);guide.rotation.y=ga}}
   if(goMark.visible){const gs=1+Math.sin(t*6)*.12;goMark.scale.set(gs,gs,gs)}
   if(cardT>0){cardT-=dt;if(cardT<=0)$('card').classList.remove('show')}

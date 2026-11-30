@@ -16,5 +16,6 @@ It opens full-screen like a regular app and keeps working without internet after
 - Climbing onto crates, platforms, cars and the rover
 - Toddler learning mode: find floating tokens for colors, shapes, spinning 3D shapes, numbers and letters, read aloud in the most natural voice the phone has (tap **Voice** to try the others)
 - Play timer (5–30 min): one-minute warning, then a sleepy "All done!" screen that a grown-up unlocks by holding a button for 3 seconds
+- Robot arm on its back: walk up to a toy, tap GRAB to pick it up, then DROP it in the TOYS basket (tap a toy or the basket to walk there automatically)
 
 Single-page web app built with three.js (r128). No build step: the files here are served as-is by GitHub Pages.
