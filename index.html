@@ -1066,7 +1066,7 @@ $('chips').innerHTML=WORLDS.map(w=>`<button class="chip" data-w="${w.id}">${w.n}
   '<button class="chip" id="ctl">Controls: <span id="ctlName">Easy</span></button><button class="chip learn" id="learn">Learn: <span id="topicName">Colors</span></button><button class="chip" id="ops">Mission &#128274;</button><button class="chip" id="retro">BeepBoop Land &#128274;</button><button class="chip" id="tmr">Timer: <span id="tmrName">Off</span></button><button class="chip" id="voice" aria-pressed="true">Voice: <span id="voiceName">Auto</span></button>'+
   '<button class="chip" id="theme"><span class="dot"></span><span id="themeName">Blue</span></button><button class="chip" id="reset">Reset</button>';
 let started=false;
-function setWorld(id){if(started&&W&&W.id===id)return;if(started&&insideLab){insideLab=false;lab.visible=false;labDrones()}if(started){goTo=null;goMark.visible=false}if(started&&ride){ride=null;grounded=true}if(started&&grind){grind=null;stopGrindSound();robot.rotation.set(0,yaw,0)}W=WORLDS.find(w=>w.id===id)||WORLDS[0];HILL=W.hills;rebuildTerrain();
+function setWorld(id){if(started&&W&&W.id===id)return;if(started&&insideLab){insideLab=false;lab.visible=false;labLightsOff();labDrones()}if(started){goTo=null;goMark.visible=false}if(started&&ride){ride=null;grounded=true}if(started&&grind){grind=null;stopGrindSound();robot.rotation.set(0,yaw,0)}W=WORLDS.find(w=>w.id===id)||WORLDS[0];HILL=W.hills;rebuildTerrain();
   ON_GROUND.forEach(e=>e.o.position.y=terrainH(e.x,e.z)+e.off);
   skyMat.uniforms.top.value.copy(lin(W.top));skyMat.uniforms.hor.value.copy(lin(W.hor));scene.fog=new THREE.Fog(lin(W.hor),W.fog[0],W.fog[1]);
   if(!TEXN)TEXN={reg:normalFrom(regolith.image,4,26),grass:normalFrom(grass.image,2.5,45),deck:normalFrom(deck.image,2,100),candy:normalFrom(candyTex.image,1.2,60)};gMat.map=TEX[W.tex];gMat.normalMap=TEXN[W.tex];gMat.color.copy(lin(W.ground));gMat.needsUpdate=true;mRock.color.copy(lin(W.rock));dMat.color.copy(lin(W.dustC));
@@ -1238,8 +1238,7 @@ const LP=[];{const fc=document.createElement('canvas');fc.width=fc.height=256;co
   const ce=new THREE.Mesh(new THREE.PlaneGeometry(LHX*2,LHZ*2),std(0xf6f7f9,{roughness:.9}));ce.rotation.x=Math.PI/2;ce.position.y=3.6;ce.castShadow=true;lab.add(ce);const roof=new THREE.Mesh(B(LHX*2+.6,.2,LHZ*2+.6),mWall);roof.position.y=3.75;roof.castShadow=true;lab.add(roof);
   for(const x of [-4,0,4])for(const z of [-2.5,2.5]){const pn=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.6),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));pn.rotation.x=Math.PI/2;pn.position.set(x,3.58,z);lab.add(pn);LP.push(pn)}
   doorFrame(lab,0,0,-LHZ+.12,0,'EXIT');}
-const labLights=[[-3.5,0],[3.5,0],[0,2.5]].map(([x,z])=>{const l=new THREE.PointLight(0xfff4e6,1.1,13,1.6);l.position.set(x,3.2,z);lab.add(l);return l});
-const labHemi=new THREE.HemisphereLight(0xffffff,0x8a8f99,.3);lab.add(labHemi);
+let labSaved=null;
 function table(par,x,z,w=1.5,d=.9,h=.8){const g=new THREE.Group();g.position.set(x,0,z);par.add(g);put(g,rbox(w,.06,d,.02),std(0xffffff,{roughness:.5}),0,h,0);for(const sx of [-1,1])for(const sz of [-1,1])put(g,cyl(.03,.03,h,8),mDark,sx*(w/2-.08),h/2,sz*(d/2-.08));LCOL.push({x,z,w:w+.1,d:d+.1,h:h+.05,par});return g}
 function labPad(par,x,z,col){const m=new THREE.Mesh(new THREE.RingGeometry(.42,.6,36),new THREE.MeshBasicMaterial({color:col,toneMapped:false,transparent:true,opacity:.9,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);par.add(m);return m}
 function wallSign(par,x,z,ry,txt){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.47),new THREE.MeshBasicMaterial({map:signTex(txt,'#ffffff','#1d3d7a'),toneMapped:false}));m.position.set(x,2.5,z);m.rotation.y=ry;par.add(m)}
@@ -1308,7 +1307,9 @@ const warn=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.6),new THREE.MeshBasicMat
 const sparkT={v:0};
 // ---------- enter / exit / step ----------
 function labMode(){const m=opsOn;sciG.visible=!m;opsG.visible=m;LCOL.forEach(c=>c.off=!!c.ops!==m);
-  labLights.forEach(l=>{l.color.setHex(m?0xff2a1a:0xfff4e6);l.intensity=m?1.6:1.1});labHemi.intensity=m?.08:.3;LP.forEach(p=>p.material.color.setHex(m?0x330808:0xffffff))}
+  if(!labSaved)labSaved={hi:hemi.intensity,hc:hemi.color.clone(),hg:hemi.groundColor.clone(),si:sun.intensity};
+  hemi.color.setHex(m?0xff5a46:0xfff8ef);hemi.groundColor.setHex(m?0x3a1010:0xc9ced6);hemi.intensity=m?.9:1.25;sun.intensity=labSaved.si*.35;LP.forEach(p=>p.material.color.setHex(m?0x551010:0xffffff))}
+function labLightsOff(){if(!labSaved)return;hemi.intensity=labSaved.hi;hemi.color.copy(labSaved.hc);hemi.groundColor.copy(labSaved.hg);sun.intensity=labSaved.si;labSaved=null}
 const _labSurf=labSurf;labSurf=function(x,z,r){const lx=x-IX,lz=z-IZ;if(Math.abs(lx)>LHX-.15-r||Math.abs(lz)>LHZ-.15-r)return 9;let s=0;for(const c of LCOL)if(!c.off&&Math.abs(lx-c.x)<=c.w/2+r&&Math.abs(lz-c.z)<=c.d/2+r&&c.h>s)s=c.h;return s};
 function snapCam(){const pos=robot.position;camAng=yaw+Math.PI;camPos.set(pos.x-Math.sin(yaw)*2.5,pos.y+1.2,pos.z-Math.cos(yaw)*2.5);camD=2.2}
 function enterLab(){const D=LAB_DOORS[W.id];labOut={x:D.x,z:D.z};insideLab=true;lab.visible=true;labMode();
@@ -1317,15 +1318,17 @@ function enterLab(){const D=LAB_DOORS[W.id];labOut={x:D.x,z:D.z};insideLab=true;
   if(opsOn){radio('You are inside the habitat. Emergency power only. Read the logs and find the manual override.');
     if(!EN.some(e=>e.inside)&&!opsOverride){for(let i=0;i<2;i++){const d=makeDrone(false);d.g.position.set(IX+(i?3:-3),2,IZ+2);opsRoot.add(d.g);EN.push({...d,heavy:false,hp:3,a:i*3,dist:3.2,alt:1.3,fireT:2.5+i,burst:0,flash:0,ph:0,inside:true})}}}
   else speak('Welcome to the Science Lab! Walk onto a glowing circle to try an experiment.')}
+function labWarm(){try{lab.visible=true;sciG.visible=opsG.visible=true;renderer.compile(scene,cam)}catch(_){}lab.visible=false}
+setTimeout(labWarm,1500);
 function labDrones(){for(let i=EN.length-1;i>=0;i--)if(EN[i].inside){opsRoot.remove(EN[i].g);EN.splice(i,1)}}
-function exitLab(){insideLab=false;lab.visible=false;labDrones();const D=labOut,away=W.id==='moon'?0:Math.atan2(D.x-(D.x-0),0);
+function exitLab(){insideLab=false;lab.visible=false;labLightsOff();labDrones();const D=labOut,away=W.id==='moon'?0:Math.atan2(D.x-(D.x-0),0);
   const cx=D.x,cz=D.z;let ang=Math.atan2(0-cx,-1-cz);if(W.id==='moon')ang=0;robot.position.set(cx+Math.sin(ang)*.9,surfaceAt(cx,cz)+.55,cz+Math.cos(ang)*.9);yaw=ang;vel.set(0,0,0);vF=vL=wY=0;lastG=surfaceAt(cx,cz);snapCam();tone(800,500,.2,'sine',.12)}
 function labStep(dt){const pos=robot.position;
   if(labOffer){const D=labOffer==='in'?LAB_DOORS[W.id]:{x:IX,z:IZ-4.1};doorMark.position.set(D.x,surfaceAt(D.x,D.z)+.06,D.z);doorMark.visible=true;doorMark.scale.setScalar(1+Math.sin(t*6)*.1)}else doorMark.visible=false;
   if(!insideLab)return;const lx=pos.x-IX,lz=pos.z-IZ;
   if(!opsOn){STN.forEach(st=>{const d=Math.hypot(lx-st.x,lz-st.z);if(d<.75&&!st.on){st.on=true;speak(st.say);showCard({kind:'letter',glyph:st.glyph,name:st.name,hex:st.hex});cardT=1.6;ding()}else if(d>2.2)st.on=false;
       st.k+=((st.on?1:0)-st.k)*Math.min(1,dt*(st.on?.9:1.5));st.pad.material.opacity=st.on?.35:.6+Math.sin(t*4)*.3;st.upd(dt,st.k,t)})}
-  else{const flick=Math.random()<.04?.3:1;labLights.forEach((l,i)=>l.intensity=(1.2+Math.sin(t*3+i*2)*.5)*flick);
+  else{const flick=Math.random()<.04?.35:1;hemi.intensity=(.8+Math.sin(t*2.2)*.25)*flick;
     sparkT.v-=dt;if(sparkT.v<=0){sparkT.v=.6+Math.random()*1.5;const tm=TERM[Math.random()*3|0];_h.set(IX+tm.x,1.6,IZ+tm.z+.3);puffSpark(_h);tone(1800,900,.05,'square',.02)}
     TERM.forEach(tm=>{const d=Math.hypot(lx-tm.x,lz-tm.z);tm.pad.material.opacity=tm.on?.3:.6+Math.sin(t*4)*.3;
       if(d<.75&&!tm.on){tm.on=true;
@@ -1361,7 +1364,7 @@ let yaw=0,grounded=true,gait=0,amp=0,squash=0,t=0,fuel=100,onPad=null,lastG=0,vF
 const tzoo=a=>a.g.position.y;
 const hopMark=new THREE.Mesh(new THREE.TorusGeometry(.6,.07,8,36),new THREE.MeshBasicMaterial({color:0xffe14d,toneMapped:false,transparent:true,opacity:.95}));hopMark.rotation.x=Math.PI/2;hopMark.visible=false;scene.add(hopMark);
 const xv2=new THREE.Vector3(),mG=new THREE.Matrix4();
-function reset(){if(insideLab){insideLab=false;lab.visible=false}robot.position.set(0,.55,-1);vel.set(0,0,0);yaw=0;grounded=true;squash=0;fuel=100;lastG=0;vF=vL=wY=0;jumpT=-1;crouch=0;camAng=Math.PI;climb=null;climbHold=0;goTo=null;goMark.visible=false;ride=null;rideOffer=null;grind=null;grindCD=0;stopGrindSound();robot.rotation.set(0,0,0);
+function reset(){if(insideLab){insideLab=false;lab.visible=false;labLightsOff()}robot.position.set(0,.55,-1);vel.set(0,0,0);yaw=0;grounded=true;squash=0;fuel=100;lastG=0;vF=vL=wY=0;jumpT=-1;crouch=0;camAng=Math.PI;climb=null;climbHold=0;goTo=null;goMark.visible=false;ride=null;rideOffer=null;grind=null;grindCD=0;stopGrindSound();robot.rotation.set(0,0,0);
   const g=surfaceAt(0,-1,.2);robot.position.y=g+.55;lastG=g}
 let saved='blue';try{saved=localStorage.getItem('quadTheme')||'blue'}catch(_){}
 const TIMES=[0,5,10,15,20,30];let tmrIdx=0,playLeft=0,warned=false,gameOver=false,tmrHeld=false,lastSec=-1;
@@ -1434,7 +1437,7 @@ function makeCore(x,z){const g=new THREE.Group(),y0=terrainH(x,z);g.position.set
   const orb=new THREE.Mesh(new THREE.SphereGeometry(.75,28,20),new THREE.MeshBasicMaterial({color:0xff3322,toneMapped:false}));orb.position.y=5.2;g.add(orb);
   const rings=[];for(let i=0;i<3;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(1.25+i*.28,.05,8,40),mDrone2);r.position.y=5.2;g.add(r);rings.push(r)}
   const sh=new THREE.Mesh(new THREE.SphereGeometry(2.1,32,22),new THREE.MeshBasicMaterial({color:0x4aa8ff,transparent:true,opacity:.22,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));sh.position.y=5.2;g.add(sh);
-  const light=new THREE.PointLight(0xff3322,3,18);light.position.y=5.2;g.add(light);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(1.1,20,14),new THREE.MeshBasicMaterial({color:0xff3322,transparent:true,opacity:.25,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));glow.position.y=5.2;g.add(glow);
   g.traverse(o=>{if(o.isMesh)o.castShadow=true});opsRoot.add(g);return{g,orb,rings,sh,hp:40,max:40,spawnT:6,dead:false}}
 // --- sound ---
 function nz(dur,f,vol,type='lowpass'){if(!actx)return;try{const len=actx.sampleRate*dur|0,buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
@@ -1449,7 +1452,7 @@ const WAVES=[{d:3,h:0,msg:'Patrol drones inbound. Weapons free, BB-7.'},{d:5,h:0
   {d:4,h:1,msg:'Heavy drone on scope. It fires in bursts. Take cover and hit it when it reloads.'},{d:5,h:2,msg:'WARDEN is throwing everything it has left at you. Hold the line.'},
   {d:3,h:1,core:true,msg:'That is WARDEN’s core tower. Clear the escorts to drop its shield, then take the core down.'}];
 let wave=0,hull=100,ammo=30,reloadT=0,fireCD=0,hurtT=9,shots=0,hits=0,kills=0,opsTime=0,intT=0,hitMarkT=0;
-function enterOps(){if(opsOn)return;opsOn=true;try{$('sr').querySelector('span').textContent='Aim'}catch(_){}opsPrevCtl=ctlMode;setControl('pro');try{localStorage.setItem('quadCtl',opsPrevCtl)}catch(_){}document.body.classList.add('ops');hideHint();
+function enterOps(){if(opsOn)return;if(insideLab){insideLab=false;lab.visible=false;labLightsOff();labDrones()}opsOn=true;try{$('sr').querySelector('span').textContent='Aim'}catch(_){}opsPrevCtl=ctlMode;setControl('pro');try{localStorage.setItem('quadCtl',opsPrevCtl)}catch(_){}document.body.classList.add('ops');hideHint();
   arm.st=arm.toy?'carry':'stow';
   opsSaved={exp:renderer.toneMappingExposure,hemi:hemi.intensity,sun:sun.intensity,fog:scene.fog?scene.fog.color.clone():null,
     vis:[basket,...toys.map(o=>o.m),...basketIn.map(o=>o.m),...tokens.map(k=>k.spr),guide,goMark].map(o=>[o,o.visible])};
@@ -1459,7 +1462,7 @@ function enterOps(){if(opsOn)return;opsOn=true;try{$('sr').querySelector('span')
 function opsClear(){EN.forEach(e=>opsRoot.remove(e.g));EN.length=0;BOLTS.forEach(b=>opsRoot.remove(b.m));BOLTS.length=0;FX.forEach(f=>opsRoot.remove(f.o));FX.length=0;if(core){opsRoot.remove(core.g);core=null}}
 function opsStart(){opsClear();opsOverride=false;labLogsRead=0;wave=0;hull=100;ammo=30;reloadT=0;shots=hits=kills=0;opsTime=0;hurtT=9;reset();yaw=0;opsPitch=0;opsState='intro';intT=2.5;
   banner('OPERATION LIGHTS-OUT',2.5);radio('BB-7, this is Command. WARDEN has the colony locked down. Get those people home.')}
-function exitOps(){if(!opsOn)return;try{document.exitPointerLock&&document.exitPointerLock()}catch(_){}MK.forEach(M=>{M.m.style.display='none';M.a.style.display='none'});opsOn=false;opsState='off';opsClear();document.body.classList.remove('ops');opsFireHeld=false;
+function exitOps(){if(!opsOn)return;if(insideLab){insideLab=false;lab.visible=false;labLightsOff();labDrones()}try{document.exitPointerLock&&document.exitPointerLock()}catch(_){}MK.forEach(M=>{M.m.style.display='none';M.a.style.display='none'});opsOn=false;opsState='off';opsClear();document.body.classList.remove('ops');opsFireHeld=false;
   renderer.toneMappingExposure=opsSaved.exp;hemi.intensity=opsSaved.hemi;sun.intensity=opsSaved.sun;if(opsSaved.fog&&scene.fog)scene.fog.color.copy(opsSaved.fog);
   opsSaved.vis.forEach(([o,v])=>o.visible=v);window.bbOpsFov=false;robot.visible=true;blaster.visible=false;opsRoot.visible=false;resize();
   $('radio').classList.remove('on');$('banner').classList.remove('on');$('vig').style.opacity=0;try{$('sr').querySelector('span').textContent='Turn'}catch(_){}setControl(opsPrevCtl);reset();toyWorld=null}
@@ -1511,7 +1514,7 @@ function opsStep(dt){const pos=robot.position;opsTime+=dt;
     if(!esc&&!core.dropped){core.dropped=true;radio('Shield is down! Hit the core now!')}
     if(!esc){core.spawnT-=dt;if(core.spawnT<=0&&core.hp>0){core.spawnT=9;const d=makeDrone(false),cp=core.g.position;d.g.position.set(cp.x,cp.y+5.2,cp.z);opsRoot.add(d.g);EN.push({...d,heavy:false,hp:3,a:Math.random()*6.28,dist:9,alt:2.5,fireT:3,burst:0,flash:0,ph:0});radio('It is launching repair drones. Shield is back up until they are down.')}}
     if(core.hp<=0){core.dead=true;const cp=core.g.position.clone();cp.y+=5.2;boom(cp,true);setTimeout(()=>boom(cp.clone().add(new THREE.Vector3(1,-2,0)),true),250);setTimeout(()=>boom(cp.clone().add(new THREE.Vector3(-1,-3.5,.5)),true),520);
-      core.orb.visible=false;core.sh.visible=false;core.rings.forEach(r=>r.visible=false);core.g.children.find(c=>c.isPointLight).intensity=0}}
+      core.orb.visible=false;core.sh.visible=false;core.rings.forEach(r=>r.visible=false);core.g.children.forEach(c=>{if(c.material&&c.material.blending===THREE.AdditiveBlending)c.visible=false})}}
   // bolts
   for(let i=BOLTS.length-1;i>=0;i--){const b=BOLTS[i];b.life-=dt;b.m.position.addScaledVector(b.v,dt);const bp=b.m.position;
     const hitMe=Math.hypot(bp.x-pos.x,bp.z-pos.z)<.55&&Math.abs(bp.y-(pos.y+.05))<.55;
@@ -1694,7 +1697,7 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
   if(surfaceAt(nx,pos.z,.45)>footY+step||zooHit(pos.x,pos.z,nx,pos.z)){vel.x=0;blocked=true}else pos.x=nx;
   if(surfaceAt(pos.x,nz,.45)>footY+step||zooHit(pos.x,pos.z,pos.x,nz)){vel.z=0;blocked=true}else pos.z=nz;
   const push=easy?(eMag>.3&&Math.cos(wrapA(eHead-yaw))>.7):my>.3;
-  if(grounded&&!climb&&!sitting&&jumpT<0&&blocked&&push){
+  if(grounded&&!climb&&!sitting&&jumpT<0&&blocked&&push&&!insideLab){
     const top=surfaceAt(pos.x+fx*.7,pos.z+fz*.7),rise=top-(pos.y-h);
     if(rise>.36&&rise<=1.75){climbHold+=dt;
       if(climbHold>.12){let d=.95,land=surfaceAt(pos.x+fx*d,pos.z+fz*d,.15);
@@ -1768,10 +1771,12 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
   const ang=easy?camAng:yaw+cbase+orbY;camAng=ang;
   const cpch=[camPitch,camPitch*.45,Math.max(.6,camPitch)][camMode];
   const ux=Math.sin(ang)*Math.cos(cpch),uy=Math.sin(cpch),uz=Math.cos(ang)*Math.cos(cpch);
-  let allow=dist;for(let i=1;i<=12;i++){const f=dist*i/12;if(surfaceAt(pos.x+ux*f,pos.z+uz*f,.25)>pos.y+.3+uy*f-.35){allow=Math.max(.9,f-.5);break}}
+  let allow=dist;if(insideLab){const mxx=LHX-.45,mzz=LHZ-.45,lx=pos.x-IX,lz=pos.z-IZ;if(ux>1e-4)allow=Math.min(allow,(mxx-lx)/ux);if(ux<-1e-4)allow=Math.min(allow,(-mxx-lx)/ux);if(uz>1e-4)allow=Math.min(allow,(mzz-lz)/uz);if(uz<-1e-4)allow=Math.min(allow,(-mzz-lz)/uz);if(uy>1e-4)allow=Math.min(allow,(3.15-(pos.y+.3))/uy);allow=Math.max(.75,allow);if(allow<dist*.7&&pts.size===0){const ca=Math.atan2(IX-pos.x,IZ-pos.z),k2=Math.min(1,1.6*dt);if(easy)camAng+=wrapA(ca-camAng)*k2;else orbY+=wrapA(ca-ang)*k2}}
+  else for(let i=1;i<=12;i++){const f=dist*i/12;if(surfaceAt(pos.x+ux*f,pos.z+uz*f,.25)>pos.y+.3+uy*f-.35){allow=Math.max(.9,f-.5);break}}
   camD+=(allow-camD)*Math.min(1,(allow<camD?12:2)*dt);
   tmp.set(pos.x+ux*camD,pos.y+.3+uy*camD,pos.z+uz*camD);
-  tmp.y=Math.max(surfaceAt(tmp.x,tmp.z,.25)+.35,tmp.y);if(insideLab)tmp.y=Math.min(tmp.y,3.25);camPos.lerp(tmp,Math.min(1,6*dt));cam.position.copy(camPos);
+  if(insideLab){tmp.x=Math.max(IX-LHX+.4,Math.min(IX+LHX-.4,tmp.x));tmp.z=Math.max(IZ-LHZ+.4,Math.min(IZ+LHZ-.4,tmp.z));if(camD<1.6)tmp.y+=(1.6-camD)*.5;let tb=0;for(const c of LCOL)if(!c.off&&Math.abs(tmp.x-IX-c.x)<=c.w/2+.25&&Math.abs(tmp.z-IZ-c.z)<=c.d/2+.25)tb=Math.max(tb,c.h);tmp.y=Math.min(3.2,Math.max(tb+.35,tmp.y))}
+  else tmp.y=Math.max(surfaceAt(tmp.x,tmp.z,.25)+.35,tmp.y);camPos.lerp(tmp,Math.min(1,6*dt));cam.position.copy(camPos);
   cam.lookAt(pos.x,pos.y+.12,pos.z);}
   sky.position.copy(cam.position);stars.position.copy(cam.position);sunDisc.position.copy(cam.position).addScaledVector(SUN_DIR,1500);
   sun.target.position.set(pos.x,pos.y-h,pos.z);sun.position.copy(sun.target.position).addScaledVector(SUN_DIR,60);
