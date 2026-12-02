@@ -140,6 +140,15 @@ body.ops #bFire.on{background:#ff5a3a}
 #byeHold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(95,227,107,.55);z-index:-1}
 #tmr.warn{background:#ffb300;color:#1d1d2b;animation:tp 1s infinite}@keyframes tp{50%{transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.hint,.card{transition:none}}
+#vpanel{position:fixed;inset:0;z-index:80;background:#0d1b44cc;display:none;align-items:center;justify-content:center;padding:10px;font-family:'Baloo 2',system-ui,sans-serif}#vpanel.show{display:flex}
+#vpanel>div{background:#fff;border-radius:22px;padding:12px 16px;width:min(94vw,460px);max-height:94vh;display:flex;flex-direction:column;text-align:center;box-shadow:0 12px 40px #0006}
+#vpanel h3{margin:0;font-size:24px;color:#1d2440}#vpanel p{margin:2px 0 8px;font-size:14px;font-weight:600;color:#555}
+#vopts{overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:2px;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
+#vopts button{flex:none;min-height:46px;border-radius:14px;border:3px solid #1d2440;background:#fff;font:inherit;font-weight:800;font-size:16px;color:#1d2440;text-align:left;padding:4px 12px;touch-action:manipulation}
+#vopts button small{display:block;font-weight:600;font-size:12px;color:#667}#vopts button.on{background:#35c46a;color:#fff;border-color:#1f8f49}#vopts button.on small{color:#eafff1}
+#vclose{flex:none;margin-top:10px;height:44px;border-radius:22px;border:0;background:#e8ebf3;font:inherit;font-weight:800;font-size:16px}
+.vopen{display:inline-block;margin-top:12px;padding:10px 20px;border-radius:999px;background:#1f7ae0;color:#fff;font-weight:800;text-decoration:none}
+@media (orientation:landscape) and (max-height:430px){#vpanel p{display:none}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="top">
@@ -1016,17 +1025,33 @@ function spawnTokens(){clearTimeout(window._bbRespawn);clearTokens();found=0;if(
       const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,fog:false,toneMapped:false}));spr.scale.setScalar(.85)}
     const [x,z]=SP[i];const base=surfaceAt(x,z)+(is3d?1.0:1.05);spr.position.set(x,base,z);scene.add(spr);tokens.push({spr,it,base,ph:i,got:false,is3d})});
   $('found').textContent='0/'+tokens.length}
-let voiceOn=true,voices=[],voiceIdx=0;
-const VSCORE=[[/natural|neural/i,60],[/premium/i,55],[/enhanced/i,50],[/siri/i,45],[/aria|jenny|libby|sonia|michelle/i,38],[/google us english|google uk english female/i,40],[/samantha|ava|allison|zoe|evan|nicky|serena|karen|moira|tessa|kate|susan/i,25],[/novelty|bad news|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|albert|fred|junior|ralph|kathy|bahh/i,-200]];
-function rankVoices(){try{const all=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));
-  voices=all.map(v=>({v,s:VSCORE.reduce((a,[r,n])=>a+(r.test(v.name)?n:0),0)+(/en[-_]US/i.test(v.lang)?6:0)+(v.localService?0:4)})).sort((a,b)=>b.s-a.s).filter(x=>x.s>-50).slice(0,6).map(x=>x.v);
-  if(voiceIdx>=voices.length)voiceIdx=0}catch(_){voices=[]}updVoiceChip()}
-function updVoiceChip(){const el=$('voiceName');if(!el)return;el.textContent=!voiceOn?'Off':voices[voiceIdx]?voices[voiceIdx].name.replace(/^(Microsoft|Google|Apple)\s+/,'').split(/[\s(]/)[0]:'Auto'}
-if('speechSynthesis' in window){rankVoices();try{speechSynthesis.addEventListener('voiceschanged',rankVoices)}catch(_){speechSynthesis.onvoiceschanged=rankVoices}}
-function speak(s){try{if(!voiceOn||!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!voices.length)rankVoices();
-  const v=voices[voiceIdx],parts=(s.match(/[^.!?]+[.!?]*/g)||[s]).map(x=>x.trim()).filter(Boolean);
-  parts.forEach((txt,i)=>{const u=new SpeechSynthesisUtterance(txt);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
-    u.rate=.94+Math.random()*.05;u.pitch=/!$/.test(txt)?1.12:1.04;u.volume=1;speechSynthesis.speak(u)})}catch(_){}}
+/* ---------- teacher voice (same as Travel Boston): pick the most natural voice the phone has,
+   speak calmly, and let a grown-up choose a voice from a list (saved on the device) ---------- */
+let voiceOn=true,voices=[],voiceSaved='';try{voiceOn=localStorage.getItem('bb_voiceOn')!=='0';voiceSaved=localStorage.getItem('bb_voice')||''}catch(_){}
+function voxScore(v){const n=v.name||'',l=(v.lang||'').replace('_','-');if(!/^en/i.test(l))return -1;let s=0;if(/^en-US/i.test(l))s+=30;else if(/^en-(GB|AU|CA|IE)/i.test(l))s+=18;else s+=10;
+  if(/premium/i.test(n))s+=60;if(/enhanced/i.test(n))s+=50;if(/natural|neural|online/i.test(n))s+=55;if(/siri/i.test(n))s+=45;if(/google/i.test(n))s+=28;
+  if(/\b(ava|samantha|allison|zoe|susan|nicky|evan|joelle|noelle|aria|jenny|michelle|emma|libby|sonia|karen|serena|moira|tessa)\b/i.test(n))s+=22;
+  if(/compact|espeak|festival|pico/i.test(n))s-=30;if(/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|rocko|grandma|grandpa|shelley|sandy|flo|eddy|reed|deranged|hysterical|pipe)\b/i.test(n))s-=80;
+  if(v.localService)s+=4;return s}
+function rankVoices(){try{voices=speechSynthesis.getVoices().map(v=>({v,s:voxScore(v)})).filter(q=>q.s>=0).sort((a,b)=>b.s-a.s).map(q=>q.v)}catch(_){voices=[]}updVoiceChip()}
+function curVoice(){return (voiceSaved&&voices.find(v=>v.voiceURI===voiceSaved||v.name===voiceSaved))||voices[0]||null}
+function shortName(v){const n=v.name.replace(/^(Microsoft|Google|Apple)\s+/,'');const m=n.match(/^(UK|US)\s+English(\s+(Female|Male))?/i);return m?m[0].replace(/English\s*/i,''):n.split(/[\s(]/)[0]}
+function updVoiceChip(){const el=$('voiceName');if(!el)return;const v=curVoice();el.textContent=!voiceOn?'Off':v?shortName(v):'Auto'}
+if('speechSynthesis' in window){rankVoices();try{speechSynthesis.addEventListener('voiceschanged',rankVoices)}catch(_){speechSynthesis.onvoiceschanged=rankVoices}setTimeout(rankVoices,800);setTimeout(rankVoices,3000)}
+function speak(s,force){try{if((!voiceOn&&!force)||!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!voices.length)rankVoices();
+  const v=curVoice(),parts=(s.match(/[^.!?]+[.!?]*/g)||[s]).map(x=>x.trim()).filter(Boolean);
+  parts.forEach(txt=>{const u=new SpeechSynthesisUtterance(txt);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+    u.rate=.9;u.pitch=/!$/.test(txt)?1.08:1.02;u.volume=1;speechSynthesis.speak(u)})}catch(_){}}
+function voicePanel(){let P=$('vpanel');if(!P){P=document.createElement('div');P.id='vpanel';P.innerHTML='<div><h3>&#128483;&#65039; Voice</h3><p id="vnote"></p><div id="vopts"></div><button id="vclose">Done</button></div>';document.body.appendChild(P);
+    P.addEventListener('pointerdown',e=>e.stopPropagation());$('vclose').onclick=()=>P.classList.remove('show');
+    $('vopts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;
+      if(u==='off'){voiceOn=false;try{speechSynthesis.cancel()}catch(_){}}else{voiceOn=true;voiceSaved=u;try{localStorage.setItem('bb_voice',u)}catch(_){}}
+      try{localStorage.setItem('bb_voiceOn',voiceOn?'1':'0')}catch(_){}const vb=$('voice');if(vb)vb.setAttribute('aria-pressed',voiceOn);updVoiceChip();drawV();if(voiceOn)speak("Hi! I'm BeepBoop. Let's go explore!",true)}}
+  function drawV(){rankVoices();const L=voices.slice(0,14),cur=curVoice(),O=$('vopts'),N=$('vnote');
+    if(!L.length){O.innerHTML='<button data-u="off"'+(voiceOn?'':' class="on"')+'>&#128263; No voice</button>';N.innerHTML=('speechSynthesis' in window)?'This device did not list any voices yet. Close this, wait a moment and try again.':'The voice cannot talk inside this app window. Open BeepBoop in Chrome or Safari to hear it.<br><a class="vopen" href="'+location.href.split('#')[0]+'" target="_blank" rel="noopener">Open in browser</a>';return}
+    N.textContent='Tap a voice to hear it. The one you tap last is saved. Better voices can be downloaded in the phone\'s own speech settings.';
+    O.innerHTML='<button data-u=""'+(voiceOn&&!voiceSaved?' class="on"':'')+'>&#11088; Best one (automatic)<small>'+L[0].name+'</small></button>'+L.map(v=>'<button data-u="'+v.voiceURI.replace(/"/g,'&quot;')+'"'+(voiceOn&&voiceSaved&&v===cur?' class="on"':'')+'>'+v.name+'<small>'+v.lang+(/premium|enhanced|natural|neural|siri/i.test(v.name)?' &middot; higher quality':'')+'</small></button>').join('')+'<button data-u="off"'+(voiceOn?'':' class="on"')+'>&#128263; Voice off</button>'}
+  drawV();P.classList.add('show')}
 const PRAISE=['Great job!','You found it!','Awesome!','Nice one!','Woo-hoo!','Way to go!','Yay!'],pick=a=>a[Math.random()*a.length|0];
 let actx=null;addEventListener('pointerdown',()=>{try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(_){}},{capture:true});
 function tone(f0,f1,dur,type='sine',vol=.25,delay=0){if(!actx)return;try{const o=actx.createOscillator(),g=actx.createGain(),t0=actx.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f0,t0);
@@ -1039,7 +1064,7 @@ function startGrindSound(){if(!actx)return;try{if(!gSrc){const len=actx.sampleRa
 function setGrindSound(v){if(!gGain)return;try{const t0=actx.currentTime;gGain.gain.setTargetAtTime(Math.min(.22,.04+v*.012),t0,.05);gFilt.frequency.setTargetAtTime(900+v*120,t0,.05)}catch(_){}}
 function stopGrindSound(){if(!gGain)return;try{gGain.gain.setTargetAtTime(0,actx.currentTime,.06)}catch(_){}}
 const ding=()=>{tone(880,1320,.16,'sine',.18);tone(1320,1760,.25,'sine',.16,.12)};
-let unlocked=false;addEventListener('pointerdown',()=>{if(unlocked)return;unlocked=true;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(_){}},{capture:true});
+let unlocked=false;['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{if(unlocked)return;unlocked=true;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(_){}},{capture:true}));
 let cardT=0;
 function showCard(it){hideHint();const cv=$('cardCv');drawItem(cv.getContext('2d'),300,it,true);$('cardTxt').textContent=it.name;$('card').classList.add('show');cardT=2.8}
 function collect(t){t.got=true;t.spr.visible=false;found++;$('found').textContent=found+'/'+tokens.length;showCard(t.it);
@@ -1091,8 +1116,7 @@ function setWorld(id){if(started&&W&&W.id===id)return;labHold=false;if(labSeq){l
   if(started&&topic!=='Off')speak(W.fact)}
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{b.blur()}catch(_){}
   if(b.id==='reset')reset();else if(b.id==='theme')setTheme(theme==='blue'?'orange':'blue');
-  else if(b.id==='voice'){if(!voices.length)rankVoices();if(!voiceOn){voiceOn=true;voiceIdx=0}else if(voiceIdx<voices.length-1)voiceIdx++;else voiceOn=false;
-    b.setAttribute('aria-pressed',voiceOn);updVoiceChip();if(voiceOn)speak("Hi! I'm BeepBoop. Let's go explore!");else try{speechSynthesis.cancel()}catch(_){}}
+  else if(b.id==='voice'){voicePanel()}
   else if(b.id==='ctl'){setControl(ctlMode==='easy'?'toddler':ctlMode==='toddler'?'pro':'easy');camAng=yaw+Math.PI;if(topic!=='Off')spawnTokens();if(toddler)speak('Tap where you want me to go!')}
   else if(b.id==='ops'){pinNext='ops';openPin()}
   else if(b.id==='retro'){pinNext='retro';openPin()}
