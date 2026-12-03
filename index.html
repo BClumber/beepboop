@@ -262,7 +262,7 @@ const sm=t=>t*t*(3-2*t);
 function vn(x,z){const i=Math.floor(x),j=Math.floor(z),fx=sm(x-i),fz=sm(z-j),a=hsh(i,j),b=hsh(i+1,j),c=hsh(i,j+1),d=hsh(i+1,j+1);return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz}
 const fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1+5,z*2.1+3)*.28+vn(x*4.3+11,z*4.3+7)*.17;
 let HILL=1;
-var insideLab=false;const IX=3000,IZ=0,LHX=7,LHZ=5;var LCOL=[];
+var insideLab=false,camLk=null,_lk=null;const IX=3000,IZ=0,LHX=7,LHZ=5;var LCOL=[];
 function labSurf(x,z,r){const lx=x-IX,lz=z-IZ;if(Math.abs(lx)>LHX-.15-r||Math.abs(lz)>LHZ-.15-r)return 9;let s=0;for(const c of LCOL)if(Math.abs(lx-c.x)<=c.w/2+r&&Math.abs(lz-c.z)<=c.d/2+r&&c.h>s)s=c.h;return s}
 function terrainH(x,z,hill=HILL){if(insideLab&&x>2000)return 0;if(!hill)return 0;const dx=Math.max(0,Math.abs(x)-26),dz=Math.max(0,-18-z,z-36),k=sm(Math.min(1,Math.hypot(dx,dz)/18));
   return k*hill*((fbm(x*.02,z*.02)-.45)*7+(vn(x*.2,z*.2)-.5)*.45)}
@@ -1038,9 +1038,9 @@ function curVoice(){return (voiceSaved&&voices.find(v=>v.voiceURI===voiceSaved||
 function shortName(v){const n=v.name.replace(/^(Microsoft|Google|Apple)\s+/,'');const m=n.match(/^(UK|US)\s+English(\s+(Female|Male))?/i);return m?m[0].replace(/English\s*/i,''):n.split(/[\s(]/)[0]}
 function updVoiceChip(){const el=$('voiceName');if(!el)return;const v=curVoice();el.textContent=!voiceOn?'Off':v?shortName(v):'Auto'}
 if('speechSynthesis' in window){rankVoices();try{speechSynthesis.addEventListener('voiceschanged',rankVoices)}catch(_){speechSynthesis.onvoiceschanged=rankVoices}setTimeout(rankVoices,800);setTimeout(rankVoices,3000)}
-function speak(s,force){try{if((!voiceOn&&!force)||!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!voices.length)rankVoices();
+function speak(s,force,onEnd){try{if((!voiceOn&&!force)||!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!voices.length)rankVoices();
   const v=curVoice(),parts=(s.match(/[^.!?]+[.!?]*/g)||[s]).map(x=>x.trim()).filter(Boolean);
-  parts.forEach(txt=>{const u=new SpeechSynthesisUtterance(txt);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+  parts.forEach((txt,i)=>{const u=new SpeechSynthesisUtterance(txt);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';if(onEnd&&i===parts.length-1){u.onend=onEnd;u.onerror=onEnd}
     u.rate=.9;u.pitch=/!$/.test(txt)?1.08:1.02;u.volume=1;speechSynthesis.speak(u)})}catch(_){}}
 function voicePanel(){let P=$('vpanel');if(!P){P=document.createElement('div');P.id='vpanel';P.innerHTML='<div><h3>&#128483;&#65039; Voice</h3><p id="vnote"></p><div id="vopts"></div><button id="vclose">Done</button></div>';document.body.appendChild(P);
     P.addEventListener('pointerdown',e=>e.stopPropagation());$('vclose').onclick=()=>P.classList.remove('show');
@@ -1276,52 +1276,160 @@ let labSaved=null;
 function table(par,x,z,w=1.5,d=.9,h=.8){const g=new THREE.Group();g.position.set(x,0,z);par.add(g);put(g,rbox(w,.06,d,.02),std(0xffffff,{roughness:.5}),0,h,0);for(const sx of [-1,1])for(const sz of [-1,1])put(g,cyl(.03,.03,h,8),mDark,sx*(w/2-.08),h/2,sz*(d/2-.08));LCOL.push({x,z,w:w+.1,d:d+.1,h:h+.05,par});return g}
 function labPad(par,x,z,col){const m=new THREE.Mesh(new THREE.RingGeometry(.42,.6,36),new THREE.MeshBasicMaterial({color:col,toneMapped:false,transparent:true,opacity:.9,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);par.add(m);return m}
 function wallSign(par,x,z,ry,txt){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.47),new THREE.MeshBasicMaterial({map:signTex(txt,'#ffffff','#1d3d7a'),toneMapped:false}));m.position.set(x,2.5,z);m.rotation.y=ry;par.add(m)}
-const STN=[];
-// 1. magnets
-{const T=table(sciG,-4.6,3.6);const mg=new THREE.Group();mg.position.set(.45,.83,0);T.add(mg);
-  const arc=new THREE.Mesh(new THREE.TorusGeometry(.16,.06,12,24,Math.PI),std(0xe23b2e,{roughness:.4}));arc.rotation.z=Math.PI/2;arc.position.y=.16;mg.add(arc);
-  for(const sz of [-1,1]){put(mg,cyl(.06,.06,.12,12),std(0xb8bec7,{metalness:.8,roughness:.3}),-.06,.16+sz*.16,0).rotation.z=Math.PI/2}mg.rotation.y=Math.PI/2;
-  const balls=[];for(let i=0;i<5;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.05,14,10),std(0xc9cfd8,{metalness:.9,roughness:.2}));const h0=new THREE.Vector3(-.55+i*.16,.88,(i%2?.2:-.2));b.position.copy(h0);T.add(b);balls.push({b,h0,t:new THREE.Vector3(.36,.88+((i%3)-1)*.05,(i%2?.06:-.06))})}
+const STN=[];let stnActive=null;
+/* each experiment runs as a short lesson: steps [min seconds, what the teacher voice says].
+   The next step starts when the voice has finished (or after a fallback time when the voice is off). */
+function stnStart(st){st.si=0;st.stT=0;st.spoke=false;st.sdone=false;stnActive=st;if(st.reset)st.reset()}
+function stnRun(st,dt){if(st.si<0||st.si>=st.steps.length)return;const s=st.steps[st.si];
+  if(!st.spoke){st.spoke=true;st.sdone=false;st.maxT=s[0]+1.2+s[1].length*.07;const si=st.si;speak(s[1],false,()=>{if(st.si===si)st.sdone=true})}
+  st.stT+=dt;if(st.stT>=s[0]&&(st.sdone||!voiceOn||st.stT>st.maxT)){st.si++;st.stT=0;st.spoke=false}}
+const amt=(S,i,dur)=>S.si>i||S.si>=S.steps.length?1:S.si===i?Math.min(1,S.stT/dur):0;
+const ease=k=>k*k*(3-2*k);
+const mBasic=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
+const mMetal=std(0xc4cad3,{metalness:.85,roughness:.25});
+// 1. magnets — a magnet on a rail slides over six things and picks up only the metal ones
+{const T=table(sciG,-4.6,3.6,1.8,.9),top=.83;
+  for(const sx of [-1,1]){put(T,cyl(.022,.022,.72,10),mMetal,sx*.82,top+.36,.12);put(T,cyl(.06,.06,.02,16),mDark,sx*.82,top+.01,.12)}
+  put(T,cyl(.018,.018,1.66,10),mMetal,0,top+.7,.12).rotation.z=Math.PI/2;
+  const car=new THREE.Group();car.position.set(.7,top+.7,.12);T.add(car);put(car,rbox(.12,.07,.09,.02),mDark,0,0,0);put(car,cyl(.01,.01,.2,8),mMetal,0,-.12,-.06).rotation.x=.5;
+  const mg=new THREE.Group();mg.position.set(0,-.38,-.12);car.add(mg);
+  const arc=put(mg,new THREE.TorusGeometry(.1,.036,14,28,Math.PI),std(0xe23b2e,{roughness:.35}),0,0,0);
+  put(mg,cyl(.036,.036,.1,14),std(0xe23b2e,{roughness:.35}),.1,-.05,0);put(mg,cyl(.036,.036,.1,14),std(0x2f6fe0,{roughness:.35}),-.1,-.05,0);
+  for(const sx of [-1,1])put(mg,cyl(.037,.037,.035,14),mMetal,sx*.1,-.117,0);
+  const nTex=signTex('N','#e23b2e','#ffffff'),sTex=signTex('S','#2f6fe0','#ffffff');
+  [[.1,nTex],[-.1,sTex]].forEach(([x,tx])=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(.05,.035),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));p.position.set(x,-.05,-.038);p.rotation.y=Math.PI;mg.add(p)});
+  const field=[];for(let f=0;f<3;f++)for(let i=0;i<7;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.009,6,5),new THREE.MeshBasicMaterial({color:0x7fd8ff,toneMapped:false,transparent:true,opacity:.85}));mg.add(p);field.push({p,f,i})}
+  const IT=[];const add=(name,mag,x,g,y)=>{g.position.set(x,top+y,0);T.add(g);IT.push({name,mag,x,g,y0:top+y,stuck:0,ft:0})};
+  {const g=new THREE.Group();const c=new THREE.Mesh(new THREE.TorusGeometry(.024,.004,6,20),mMetal);c.scale.set(1.7,1,1);c.rotation.x=Math.PI/2;g.add(c);add('paper clip',1,.48,g,.006)}
+  {const g=new THREE.Group();put(g,B(.08,.05,.06),std(0xc08a52,{roughness:.8}),0,0,0);add('wooden block',0,.28,g,.025)}
+  {const g=new THREE.Group();put(g,cyl(.006,.006,.12,8),mMetal,0,0,0).rotation.z=Math.PI/2;put(g,cyl(.015,.015,.006,12),mMetal,.06,0,0).rotation.z=Math.PI/2;add('nail',1,.08,g,.008)}
+  {const g=new THREE.Group();put(g,new THREE.SphereGeometry(.035,16,12),std(0xff7a1a,{roughness:.6}),0,0,0);add('rubber ball',0,-.12,g,.035)}
+  {const g=new THREE.Group();put(g,B(.11,.008,.016),mMetal,-.03,0,0);const bw=put(g,new THREE.SphereGeometry(.026,12,8),mMetal,.045,.004,0);bw.scale.set(1.2,.3,.8);add('spoon',1,-.32,g,.006)}
+  {const g=new THREE.Group();put(g,cyl(.012,.012,.09,10),std(0x8a4fff),0,0,0).rotation.z=Math.PI/2;put(g,new THREE.ConeGeometry(.012,.025,10),std(0x8a4fff),-.057,0,0).rotation.z=Math.PI/2;add('crayon',0,-.52,g,.012)}
   wallSign(sciG,-4.6,LHZ-.12,Math.PI,'MAGNETS');
-  STN.push({x:-4.6,z:2.4,name:'Magnets',glyph:'\u{1F9F2}',hex:'#e23b2e',say:'Magnets! A magnet pulls things made of metal. Click, click!',pad:labPad(sciG,-4.6,2.4,0xff6a5a),k:0,
-    upd(dt,k){balls.forEach((o,i)=>{const kk=Math.max(0,Math.min(1,k*1.6-i*.12));o.b.position.lerpVectors(o.h0,o.t,kk*kk*(3-2*kk))})}})}
-// 2. plant
-{const T=table(sciG,-1.6,3.6,1.2,.8);const pot=put(T,cyl(.16,.12,.24,16),std(0xb5643a,{roughness:.8}),0,.92,0);put(T,cyl(.15,.15,.02,16),std(0x4a3020,{roughness:1}),0,1.03,0);
-  const pl=new THREE.Group();pl.position.y=1.04;T.add(pl);const stem=put(pl,cyl(.015,.02,.5,8),std(0x3f9a3a),0,.25,0);const lv=[];
-  for(const [y,sd] of [[.18,1],[.3,-1],[.4,1]]){const l=new THREE.Mesh(new THREE.SphereGeometry(.08,12,8),std(0x4fb848));l.scale.set(1,.25,.55);l.position.set(sd*.08,y,0);l.rotation.z=sd*.4;pl.add(l);lv.push(l)}
-  const fl=new THREE.Group();fl.position.y=.52;pl.add(fl);for(let i=0;i<6;i++){const p2=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),std(0xff6fb1));p2.scale.set(1,.4,1);p2.position.set(Math.sin(i)*.06,0,Math.cos(i)*.06);fl.add(p2)}put(fl,new THREE.SphereGeometry(.035,10,8),std(0xffd23f),0,.01,0);
-  const sunL=put(T,new THREE.SphereGeometry(.09,14,10),new THREE.MeshBasicMaterial({color:0xffe066,toneMapped:false}),.45,1.5,0);
-  const drops=[];for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0x5ab8ff,toneMapped:false}));d.position.set(-.1+i*.05,1.4,0);T.add(d);drops.push(d)}
-  const can=put(T,rbox(.18,.14,.12,.03),std(0x2f7df6),-.3,1.5,0);
+  const steps=[[2,"This is a magnet. It has a north end and a south end. Let's see what it picks up!"]];
+  IT.forEach(o=>steps.push([2.2,o.mag?'A '+o.name+'. Click! It sticks. A '+o.name+' is made of metal.':'A '+o.name+'. It stays on the table. It is not metal.']));
+  steps.push([2,'Magnets pull things made of metal, like paper clips, nails and spoons.']);
+  STN.push({x:-4.6,z:2.4,name:'Magnets',glyph:'\u{1F9F2}',hex:'#e23b2e',pad:labPad(sciG,-4.6,2.4,0xff6a5a),k:0,si:-1,steps,
+    reset(){car.position.x=.7;IT.forEach(o=>{o.stuck=0;o.g.position.set(o.x,o.y0,0);o.g.rotation.set(0,0,0)})},
+    upd(dt,S,t){const si=Math.max(0,S.si),tx=si===0?.7:si<=IT.length?IT[si-1].x:-.8;car.position.x+=(tx-car.position.x)*Math.min(1,dt*2.6);
+      const mx=car.position.x,act=S.si>=0;field.forEach(o=>{o.p.visible=act;const s=((t*.45+o.i/7)%1),a=s*Math.PI,r=1+o.f*.7;o.p.position.set(.1*Math.cos(a),-.135-.05*r*Math.sin(a),0);o.p.material.opacity=.35+.5*Math.sin(a)});
+      let n=0;IT.forEach(o=>{if(o.mag&&!o.stuck&&act&&Math.abs(mx-o.x)<.035){o.stuck=1;o.ft=0;tone(1400,1900,.05,'square',.05)}
+        if(o.stuck){o.ft=Math.min(1,o.ft+dt*5);const k=ease(o.ft),tx2=mx+(n%2?.05:-.05),ty=top+.58-.02-n*.022;o.g.position.set(o.g.position.x+(tx2-o.g.position.x)*k,o.y0+(ty-o.y0)*k,0);o.g.rotation.z=Math.sin(t*6+n)*.08;n++}
+        else if(!o.mag&&act&&Math.abs(mx-o.x)<.06)o.g.rotation.z=Math.sin(t*14)*.03})}})}
+// 2. plants — water, sunshine, roots, stem, leaves, flower
+{const T=table(sciG,-1.6,3.6,1.3,.8),top=.83;
+  const back=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.85),new THREE.MeshBasicMaterial({color:0x1b2550,toneMapped:false}));back.position.set(0,top+.45,.36);back.rotation.y=Math.PI;T.add(back);
+  const pot=new THREE.Mesh(cyl(.17,.13,.26,28),new THREE.MeshPhysicalMaterial({color:0xe8f6ff,transparent:true,opacity:.28,roughness:.05,depthWrite:false}));pot.position.y=top+.13;T.add(pot);
+  const soilM=std(0x6b4428,{roughness:1}),soil=put(T,cyl(.158,.125,.2,24),soilM,0,top+.105,0);put(T,cyl(.19,.19,.02,24),std(0xb5643a,{roughness:.8}),0,top+.01,0);
+  const seed=put(T,new THREE.SphereGeometry(.022,12,8),std(0xc9a06a),0,top+.19,0);seed.scale.set(1,.6,.7);
+  const roots=[];for(let i=0;i<6;i++){const g=cyl(.004,.007,.15,6);g.translate(0,-.075,0);const r=new THREE.Mesh(g,std(0xf3e6c8));r.position.set(0,top+.19,0);r.rotation.set(Math.cos(i)*.6,0,Math.sin(i*1.7)*.7);T.add(r);roots.push(r)}
+  const pl=new THREE.Group();pl.position.y=top+.2;T.add(pl);const sg=cyl(.011,.016,.42,8);sg.translate(0,.21,0);pl.add(new THREE.Mesh(sg,std(0x3f9a3a)));
+  const lv=[];[[.12,1],[.2,-1],[.28,1],[.35,-1]].forEach(([y,sd],i)=>{const h=new THREE.Group();h.position.y=y;h.rotation.y=i*1.2;pl.add(h);const l=new THREE.Mesh(new THREE.SphereGeometry(.07,14,8),std(0x4fb848,{roughness:.5}));l.scale.set(1,.18,.45);l.position.x=sd*.07;l.rotation.z=sd*.35;h.add(l);lv.push(h)});
+  const fl=new THREE.Group();fl.position.y=.43;pl.add(fl);const pets=[];for(let i=0;i<7;i++){const h=new THREE.Group();h.rotation.y=i/7*6.283;fl.add(h);const p=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),std(0xff6fb1,{roughness:.5}));p.scale.set(1,.25,.55);p.position.x=.045;h.add(p);pets.push(h)}
+  put(fl,new THREE.SphereGeometry(.03,12,8),std(0xffd23f),0,.01,0);
+  const sun=new THREE.Group();T.add(sun);sun.add(new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),mBasic(0xffe066)));const glow=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.25,toneMapped:false,depthWrite:false}));sun.add(glow);
+  const can=new THREE.Group();can.position.set(-.38,top+.42,0);T.add(can);put(can,cyl(.07,.08,.13,18),std(0x2f7df6,{roughness:.4}),0,0,0);const sp=put(can,cyl(.012,.018,.2,8),std(0x2f7df6,{roughness:.4}),.12,.05,0);sp.rotation.z=-1.1;
+  put(can,new THREE.TorusGeometry(.05,.01,8,16,Math.PI),std(0x1d4fb0),-.04,.07,0).rotation.z=Math.PI*.6;
+  const drops=[];for(let i=0;i<8;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),mBasic(0x5ab8ff));d.scale.y=1.6;T.add(d);drops.push(d)}
   wallSign(sciG,-1.6,LHZ-.12,Math.PI,'PLANTS');
-  STN.push({x:-1.6,z:2.4,name:'Plants grow',glyph:'\u{1F331}',hex:'#3f9a3a',say:'Plants need water and sunshine to grow. Watch it grow!',pad:labPad(sciG,-1.6,2.4,0x6bdc5c),k:0,
-    upd(dt,k,t){const g1=Math.min(1,k*1.5),g2=Math.max(0,Math.min(1,(k-.55)*2.3));pl.scale.set(Math.max(.05,g1),Math.max(.05,g1),Math.max(.05,g1));fl.scale.setScalar(Math.max(.001,g2));
-      drops.forEach((d,i)=>{d.visible=k>.02&&k<.7;d.position.y=1.42-((t*1.6+i*.2)%1)*.36});sunL.scale.setScalar(.8+k*.5+Math.sin(t*3)*.05)}})}
-// 3. solar system
-{const T=table(sciG,1.6,3.6,1.3,1.1);const ss=new THREE.Group();ss.position.y=1.25;T.add(ss);
-  put(ss,new THREE.SphereGeometry(.16,24,16),new THREE.MeshBasicMaterial({color:0xffc233,toneMapped:false}));put(T,cyl(.02,.02,.42,8),mDark,0,1.03,0);
-  const pls=[[.3,.04,0xc9a27a,1.6],[.42,.055,0xe8c27a,1.1],[.56,.06,0x2f7df6,.8],[.68,.045,0xd2573a,.6]].map(([r,sz,c,sp],i)=>{const a=new THREE.Group();ss.add(a);const m=put(a,new THREE.SphereGeometry(sz,16,12),std(c,{roughness:.6}),r,0,0);
-    const ring=new THREE.Mesh(new THREE.RingGeometry(r-.004,r+.004,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.25,side:THREE.DoubleSide}));ring.rotation.x=Math.PI/2;ss.add(ring);a.rotation.y=i*1.7;return{a,sp}});
-  const moon=put(pls[2].a.children[0],new THREE.SphereGeometry(.018,8,6),std(0xdddddd),.1,0,0);
-  wallSign(sciG,1.6,LHZ-.12,Math.PI,'SPACE');
-  STN.push({x:1.6,z:2.4,name:'The Solar System',glyph:'\u{1FA90}',hex:'#2f7df6',say:'The Earth goes around the Sun. One whole trip takes a year!',pad:labPad(sciG,1.6,2.4,0x6aa8ff),k:0,
-    upd(dt,k){pls.forEach(o=>o.a.rotation.y+=dt*o.sp*(.35+k*1.6));pls[2].a.children[0].rotation.y+=dt*3}})}
-// 4. sink or float
-{const T=table(sciG,4.6,3.6,1.3,.8);const tank=new THREE.Mesh(B(1,.55,.55),new THREE.MeshPhysicalMaterial({color:0xdff3ff,transparent:true,opacity:.22,roughness:.05,depthWrite:false}));tank.position.y=1.11;T.add(tank);
-  const wat=new THREE.Mesh(B(.96,.42,.51),new THREE.MeshStandardMaterial({color:0x3aa0ff,transparent:true,opacity:.45,roughness:.1,depthWrite:false}));wat.position.y=1.05;T.add(wat);
-  const duck=new THREE.Group();T.add(duck);put(duck,new THREE.SphereGeometry(.09,16,12),std(0xffd21f),0,0,0).scale.set(1.2,.8,1);put(duck,new THREE.SphereGeometry(.055,14,10),std(0xffd21f),.07,.08,0);put(duck,B(.05,.015,.03),std(0xff8a1f),.13,.075,0);
-  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.08),std(0x7d7a75,{roughness:1}));T.add(rock);
+  const night=new THREE.Color(0x1b2550),day=new THREE.Color(0x8fd3ff),wet=new THREE.Color(lin(0x3d2614)),dry=new THREE.Color(lin(0x6b4428));
+  STN.push({x:-1.6,z:2.4,name:'Plants grow',glyph:'\u{1F331}',hex:'#3f9a3a',pad:labPad(sciG,-1.6,2.4,0x6bdc5c),k:0,si:-1,
+    steps:[[2,'Here is a tiny seed, tucked into the soil.'],[2.8,'First, we give it a drink of water.'],[2.8,'Then sunshine. Plants love light!'],[2.8,'Look! Roots grow down into the soil to drink the water.'],
+      [3,'A green stem and leaves grow up toward the light.'],[2.6,'And now... a flower!'],[2,'Plants need water, sunshine and time to grow.']],
+    upd(dt,S,t){const w=amt(S,1,2.4),su=amt(S,2,2.2),ro=amt(S,3,2.4),st=amt(S,4,2.8),fw=amt(S,5,2.2);
+      const tilt=S.si===1?Math.sin(Math.min(1,S.stT/2.4)*Math.PI):0;can.rotation.z=-tilt*.7;can.position.x=-.38+tilt*.12;
+      drops.forEach((d,i)=>{d.visible=tilt>.5;const f=(t*1.8+i/8)%1;d.position.set(-.13+f*.05,top+.47-f*.27,(i%3-1)*.02)});
+      soilM.color.copy(dry).lerp(wet,w);const a=Math.PI*(.15+.6*ease(su));sun.position.set(Math.cos(a)*.5,top+.25+Math.sin(a)*.45,.25);sun.visible=su>0;glow.scale.setScalar(1+Math.sin(t*3)*.08);
+      back.material.color.copy(night).lerp(day,ease(su));
+      roots.forEach((r,i)=>{r.scale.set(1,Math.max(.001,ease(Math.min(1,ro*1.3-i*.05))),1);r.visible=ro>0});seed.visible=st<.5;
+      const sk=Math.max(.001,ease(st));pl.scale.set(1,sk,1);pl.visible=st>0;pl.rotation.z=Math.sin(t*1.3)*.03*sk;lv.forEach((h,i)=>{const k=Math.max(.001,Math.min(1,st*1.6-i*.18));h.scale.setScalar(ease(k))});
+      fl.visible=st>.6;fl.scale.setScalar(Math.max(.001,.4+.6*ease(fw)));pets.forEach(h=>h.children[0].rotation.z=-.9+.9*ease(fw))}})}
+// 3. solar system — the Sun and all eight planets, introduced one at a time
+{const T=table(sciG,1.6,3.6,1.6,1.4),top=.83;const ss=new THREE.Group();ss.position.y=top+.42;T.add(ss);put(T,cyl(.02,.02,.42,8),mDark,0,top+.21,0);
+  put(ss,new THREE.SphereGeometry(.12,28,18),mBasic(0xffc233));const sg=new THREE.Mesh(new THREE.SphereGeometry(.17,24,16),new THREE.MeshBasicMaterial({color:0xff9a1f,transparent:true,opacity:.28,toneMapped:false,depthWrite:false}));ss.add(sg);
+  const jt=(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');['#d9a66b','#f1d3a8','#b9774a','#ecc79a','#c98b5b','#f4dcb8','#a8653e','#e3b884'].forEach((cl,i)=>{g.fillStyle=cl;g.fillRect(0,i*8,64,8)});g.fillStyle='#b5482f';g.beginPath();g.ellipse(40,42,7,4,0,0,7);g.fill();const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx})();
+  const P=[['Mercury',.22,.022,0x9e9a94,2.4,'Mercury is the closest planet to the Sun.'],['Venus',.28,.03,0xe8c27a,1.8,'Venus is the hottest planet.'],['Earth',.35,.032,0x2f7df6,1.4,'This is Earth, our home! It has one moon.'],
+    ['Mars',.42,.026,0xd2573a,1.1,'Mars is the red planet.'],['Jupiter',.51,.062,0xd9a66b,.6,'Jupiter is the biggest planet of all.'],['Saturn',.6,.05,0xe8d39a,.45,'Saturn has beautiful rings.'],
+    ['Uranus',.67,.038,0x9fe3e8,.33,'Uranus spins on its side.'],['Neptune',.73,.037,0x3b63e0,.27,'Neptune is far, far away, and very cold.']].map(([n,r,sz,c,sp,say],i)=>{
+    const a=new THREE.Group();ss.add(a);a.rotation.y=i*1.7;const m=put(a,new THREE.SphereGeometry(sz,20,14),n==='Jupiter'?new THREE.MeshStandardMaterial({map:jt,roughness:.7}):std(c,{roughness:.6}),r,0,0);
+    if(n==='Saturn'){const rg=new THREE.Mesh(new THREE.RingGeometry(sz*1.35,sz*2.1,40),new THREE.MeshBasicMaterial({color:0xd8c48a,side:THREE.DoubleSide,transparent:true,opacity:.85}));rg.rotation.x=Math.PI/2-.4;m.add(rg)}
+    if(n==='Earth'){const mo=new THREE.Group();m.add(mo);put(mo,new THREE.SphereGeometry(.011,10,8),std(0xdddddd),.065,0,0);m.userData.moon=mo}
+    if(n==='Uranus')m.rotation.z=1.5;
+    const ring=new THREE.Mesh(new THREE.RingGeometry(r-.003,r+.003,90),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.22,side:THREE.DoubleSide}));ring.rotation.x=Math.PI/2;ss.add(ring);return{n,a,m,sp,say,ring,sz}});
+  const hl=new THREE.Mesh(new THREE.TorusGeometry(1,.06,8,32),mBasic(0xffffff));ss.add(hl);
+  wallSign(sciG,1.6,LHZ-.12,Math.PI,'SPACE');const _w=new THREE.Vector3();
+  STN.push({x:1.6,z:2.4,name:'The Solar System',glyph:'\u{1FA90}',hex:'#2f7df6',pad:labPad(sciG,1.6,2.4,0x6aa8ff),k:0,si:-1,
+    steps:[[2.4,'This is our Solar System. The Sun is in the middle. It is a giant, hot star!']].concat(P.map(o=>[1.8,o.say]),[[2,'Eight planets go around and around the Sun. One trip around the Sun is called a year.']]),
+    upd(dt,S,t){const cur=S.si>=1&&S.si<=8?P[S.si-1]:null;sg.scale.setScalar(1+Math.sin(t*2)*.05);
+      P.forEach(o=>{o.a.rotation.y+=dt*o.sp*(cur?(cur===o?.08:.25):.6);o.m.rotation.y+=dt*2;if(o.m.userData.moon)o.m.userData.moon.rotation.y+=dt*3;
+        const on=cur===o;o.m.scale.setScalar(on?1.35+Math.sin(t*5)*.08:1);o.ring.material.opacity=on?.85:.22});
+      hl.visible=!!cur;if(cur){cur.m.getWorldPosition(_w);ss.worldToLocal(_w);hl.position.copy(_w);hl.scale.setScalar(cur.sz*1.9);hl.rotation.x=Math.PI/2;hl.material.color.setHSL((t*.3)%1,.8,.65)}}})}
+// 4. sink or float — six things, one at a time, with a splash
+{const T=table(sciG,4.6,3.6,1.3,.8),top=.83;const tank=new THREE.Mesh(B(1,.55,.55),new THREE.MeshPhysicalMaterial({color:0xdff3ff,transparent:true,opacity:.2,roughness:.05,depthWrite:false}));tank.position.y=top+.28;T.add(tank);
+  const wat=new THREE.Mesh(B(.96,.42,.51),new THREE.MeshStandardMaterial({color:0x3aa0ff,transparent:true,opacity:.42,roughness:.1,depthWrite:false}));wat.position.y=top+.23;T.add(wat);
+  const surf=top+.44,bot=top+.03;put(T,B(.96,.02,.51),std(0xd8c49a,{roughness:1}),0,bot,0);
+  const mk=(f)=>{const g=new THREE.Group();T.add(g);f(g);return g};
+  const IT=[['an apple',1,.05,mk(g=>{put(g,new THREE.SphereGeometry(.05,18,14),std(0xd62828,{roughness:.45}),0,0,0);put(g,cyl(.004,.004,.03,6),std(0x5a3a1a),0,.055,0);const l=put(g,new THREE.SphereGeometry(.018,8,6),std(0x3f9a3a),.015,.06,0);l.scale.set(1,.3,.5)})],
+    ['a rock',0,.05,mk(g=>{put(g,new THREE.DodecahedronGeometry(.05),std(0x7d7a75,{roughness:1}),0,0,0)})],
+    ['a rubber duck',1,.06,mk(g=>{put(g,new THREE.SphereGeometry(.06,16,12),std(0xffd21f),0,0,0).scale.set(1.2,.8,1);put(g,new THREE.SphereGeometry(.037,14,10),std(0xffd21f),.05,.055,0);put(g,B(.035,.01,.02),std(0xff8a1f),.09,.05,0)})],
+    ['a key',0,.02,mk(g=>{const m=std(0xd4a017,{metalness:.8,roughness:.3});put(g,new THREE.TorusGeometry(.022,.007,8,16),m,-.04,0,0);put(g,B(.07,.012,.008),m,.01,0,0);put(g,B(.01,.02,.008),m,.035,-.012,0);put(g,B(.01,.014,.008),m,.02,-.01,0)})],
+    ['a leaf',1,.012,mk(g=>{const l=put(g,new THREE.SphereGeometry(.05,14,8),std(0x4fb848,{roughness:.6}),0,0,0);l.scale.set(1,.12,.55)})],
+    ['a coin',0,.006,mk(g=>{put(g,cyl(.028,.028,.006,20),std(0xb87333,{metalness:.8,roughness:.3}),0,0,0)})]].map(([n,fl,h,g],j)=>({n,fl,h,g,x:-.36+j*.145,spl:0}));
+  const SP=[];for(let i=0;i<24;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),mBasic(0xbfe8ff));m.visible=false;T.add(m);SP.push({m,v:new THREE.Vector3(),life:0})}
+  const RP=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.8,1,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=surf+.003;T.add(m);return{m,life:0}});let rpI=0;
+  const splash=x=>{let c=0;for(const p of SP){if(p.life>0)continue;p.life=.7;p.m.visible=true;p.m.position.set(x,surf,0);const a=Math.random()*6.283,s=.25+Math.random()*.35;p.v.set(Math.cos(a)*s*.5,.9+Math.random()*.6,Math.sin(a)*s*.5);if(++c>=10)break}
+    const r=RP[rpI++%2];r.life=1;r.m.position.x=x;tone(300,120,.18,'sine',.12);tone(900,400,.12,'triangle',.05,.03)};
   wallSign(sciG,4.6,LHZ-.12,Math.PI,'SINK / FLOAT');
-  STN.push({x:4.6,z:2.4,name:'Sink or Float',glyph:'\u{1F986}',hex:'#3aa0ff',say:'The duck floats on top! The heavy rock sinks to the bottom!',pad:labPad(sciG,4.6,2.4,0x5ab8ff),k:0,
-    upd(dt,k,t){duck.position.set(-.2,1.27+Math.sin(t*2.5)*.015,0);duck.rotation.z=Math.sin(t*2)*.08;const kk=Math.min(1,k*1.4);rock.position.set(.25,kk<.25?1.55-kk*1.2:Math.max(.9,1.25-(kk-.25)*.5),0);rock.rotation.x+=dt*(kk<1?1:0)}})}
-// 5. rainbow prism (on the right wall)
-{const T=table(sciG,5.9,-1.2,.9,1.6);const pr=new THREE.Mesh(cyl(.16,.16,.28,3),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.4,roughness:0,clearcoat:1,depthWrite:false}));pr.rotation.x=Math.PI/2;pr.position.set(0,.98,-.15);T.add(pr);
-  const beam=new THREE.Mesh(B(.02,.02,.6),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));beam.position.set(0,.98,-.6);T.add(beam);put(T,rbox(.14,.14,.2,.03),mDark,0,.98,-.92);
-  const fan=new THREE.Group();fan.position.set(0,.98,-.05);T.add(fan);['#ff3b30','#ff9500','#ffcc00','#34c759','#00c7ff','#3a5bff','#a050ff'].forEach((c,i)=>{const r=new THREE.Mesh(B(.018,.012,.9),new THREE.MeshBasicMaterial({color:c,toneMapped:false}));r.geometry.translate(0,0,.45);r.rotation.y=(i-3)*.045;r.position.y=(3-i)*.012;fan.add(r)});
-  const scr=new THREE.Mesh(B(.04,.6,1),std(0xffffff,{roughness:.9}));scr.position.set(0,1.1,.7);scr.rotation.y=Math.PI/2;T.add(scr);
+  const steps=[[2,"Sink or float? Let's find out!"]];IT.forEach(o=>{steps.push([1.4,'Here is '+o.n+'.']);steps.push([2.2,o.fl?'Splash! It floats on top!':'Splash! It sinks to the bottom!'])});steps.push([2,'Light things float. Heavy things sink.']);
+  STN.push({x:4.6,z:2.4,name:'Sink or Float',glyph:'\u{1F986}',hex:'#3aa0ff',pad:labPad(sciG,4.6,2.4,0x5ab8ff),k:0,si:-1,steps,
+    reset(){IT.forEach(o=>o.spl=0)},
+    upd(dt,S,t){const act=S.si>=0;IT.forEach((o,j)=>{const h=1+2*j,d=2+2*j,g=o.g;
+      if(!act||S.si<h){if(!act&&(o.n==='a rubber duck'||o.n==='a rock')){g.visible=true;g.position.set(o.x,o.fl?surf+o.h*.3+Math.sin(t*2.5)*.006:bot+.01+o.h,0);g.rotation.z=o.fl?Math.sin(t*2)*.08:0}else g.visible=false;return}
+      g.visible=true;if(S.si===h){g.position.set(o.x,top+.72+Math.sin(t*4)*.01,0);g.rotation.z=Math.sin(t*3)*.15;return}
+      const tt=S.si===d?S.stT:9,yh=top+.72,tf=Math.sqrt(2*(yh-surf)/9.8);let y;
+      if(tt<tf)y=yh-.5*9.8*tt*tt;else{if(!o.spl){o.spl=1;splash(o.x)}y=o.fl?surf-o.h*.25+Math.sin(t*2.5+j)*.006:surf-(surf-(bot+.01+o.h))*(1-Math.exp(-(tt-tf)*3))}
+      g.position.set(o.x,y,0);g.rotation.z=o.fl&&tt>tf?Math.sin(t*2+j)*.08:g.rotation.z*.9});
+      SP.forEach(p=>{if(p.life<=0)return;p.life-=dt;p.v.y-=4*dt;p.m.position.addScaledVector(p.v,dt);if(p.life<=0||p.m.position.y<surf-.01){p.life=0;p.m.visible=false}});
+      RP.forEach(r=>{if(r.life<=0){r.m.material.opacity=0;return}r.life-=dt*1.4;const s=.02+(1-r.life)*.14;r.m.scale.setScalar(s);r.m.material.opacity=Math.max(0,r.life)*.7})}})}
+// 5. rainbow — flashlight, prism, and the seven colors named one by one (the screen faces the robot)
+{const T=table(sciG,5.9,-1.2,.9,1.6),top=.83,Y=top+.15;
+  const fl=new THREE.Group();fl.position.set(-.05,Y,-.68);T.add(fl);put(fl,cyl(.05,.05,.2,18),std(0x2a2f38,{roughness:.4}),0,0,0).rotation.x=Math.PI/2;const lens=put(fl,cyl(.058,.05,.04,18),mBasic(0x333333),0,0,.12);lens.rotation.x=Math.PI/2;
+  put(fl,B(.03,.02,.05),std(0xff4d4d),0,.05,-.02);put(T,B(.1,.09,.08),mDark,-.05,top+.045,-.68);
+  const beam=new THREE.Mesh(B(.025,.025,1),mBasic(0xffffff));beam.geometry.translate(0,0,.5);beam.position.set(-.05,Y,-.55);T.add(beam);
+  const pr=new THREE.Mesh(cyl(.12,.12,.28,3),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.35,roughness:0,clearcoat:1,depthWrite:false}));pr.position.set(-.05,Y,-.2);T.add(pr);
+  const COLS=['#ff3b30','#ff9500','#ffcc00','#34c759','#00a2ff','#3a3bff','#a050ff'],NAMES=['Red','Orange','Yellow','Green','Blue','Indigo','Violet'];
+  const scr=put(T,B(.03,.6,.9),std(0xffffff,{roughness:.9}),.4,top+.3,.25);
+  const fan=new THREE.Group();fan.position.set(-.05,Y,-.2);T.add(fan);
+  const rays=COLS.map((c,i)=>{const zi=.0+i*.075,dx=.385+.05,dz=zi+.2,L=Math.hypot(dx,dz);const r=new THREE.Mesh(B(.016,.012,1),new THREE.MeshBasicMaterial({color:c,toneMapped:false,transparent:true,opacity:.85}));r.geometry.translate(0,0,.5);r.rotation.y=Math.atan2(dx,dz);r.userData.L=L;fan.add(r);return r});
+  const bands=COLS.map((c,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.07,.36),new THREE.MeshBasicMaterial({color:c,toneMapped:false,transparent:true,opacity:0}));m.position.set(.383,Y+.08,.0+i*.075);m.rotation.y=-Math.PI/2;T.add(m);return m});
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.47),new THREE.MeshBasicMaterial({map:signTex('RAINBOWS','#ffffff','#1d3d7a'),toneMapped:false}));sg.position.set(LHX-.12,2.5,-1.2);sg.rotation.y=-Math.PI/2;sciG.add(sg);
-  STN.push({x:4.6,z:-1.2,name:'Rainbows',glyph:'\u{1F308}',hex:'#a050ff',say:'Light has all the colors of the rainbow hiding inside! The prism lets them out.',pad:labPad(sciG,4.6,-1.2,0xc08bff),k:0,
-    upd(dt,k){fan.scale.set(1,1,Math.max(.001,k));fan.visible=k>.02}})}
+  STN.push({x:4.6,z:-1.2,name:'Rainbows',glyph:'\u{1F308}',hex:'#a050ff',pad:labPad(sciG,4.6,-1.2,0xc08bff),k:0,si:-1,
+    steps:[[2,'This is a flashlight, and a glass prism.'],[2.4,'Click! White light shines into the prism.'],[2.6,'The prism bends the light, and all the colors come out!']].concat(NAMES.map(n=>[.9,n+'!']),[[2.4,'A rainbow in the sky is made the same way, when sunlight shines through raindrops.']]),
+    upd(dt,S,t){const on=S.si>=1,bk=amt(S,1,.8),fk=amt(S,2,1.4),ci=S.si-3;lens.material.color.setHex(on?0xfff6c8:0x333333);if(S.si===1&&S.stT<dt*1.5)tone(1500,1500,.04,'square',.05);
+      beam.visible=on;beam.scale.set(1,1,Math.max(.001,ease(bk)*.35));fan.visible=fk>0;rays.forEach((r,i)=>{r.scale.set(1,1,Math.max(.001,ease(fk)*r.userData.L));r.material.opacity=ci===i?1:.75});
+      bands.forEach((b,i)=>{const lit=ci===i,base=ease(fk)*.85;b.material.opacity=lit?1:ci>=0&&ci<7?base*.45:base;b.scale.set(lit?1.4:1,lit?1.15+Math.sin(t*10)*.05:1,1)})}})}
+// 6. fizzy volcano — baking soda + vinegar
+{const T=table(sciG,-5.9,-1.2,.9,1.6),top=.83;put(T,cyl(.42,.44,.03,32),std(0x4f8f3a,{roughness:.9}),0,top+.015,0);
+  const cone=put(T,new THREE.ConeGeometry(.3,.38,28,1,true),std(0x7a4a2a,{roughness:.95,side:THREE.DoubleSide}),0,top+.22,0);
+  put(T,cyl(.06,.075,.06,20,1),std(0x3a2214,{roughness:1}),0,top+.38,0);
+  for(let i=0;i<9;i++){const r=put(T,new THREE.DodecahedronGeometry(.03+Math.random()*.03),std(0x5b5650,{roughness:1}),Math.cos(i*.7)*.36,top+.04,Math.sin(i*.7)*.36);r.rotation.set(i,i*2,0)}
+  const soda=put(T,new THREE.SphereGeometry(.05,14,10),std(0xffffff,{roughness:1}),0,top+.4,0);soda.scale.set(1,.4,1);
+  const bk=new THREE.Group();bk.position.set(.02,top+.08,-.42);T.add(bk);const glass=new THREE.Mesh(cyl(.06,.055,.16,20),new THREE.MeshPhysicalMaterial({color:0xeefaff,transparent:true,opacity:.3,roughness:.05,depthWrite:false}));bk.add(glass);
+  const liq=new THREE.Mesh(cyl(.055,.05,.09,20),new THREE.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.75,toneMapped:false}));liq.position.y=-.03;bk.add(liq);
+  const stream=new THREE.Mesh(cyl(.008,.008,1,8),new THREE.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.8,toneMapped:false}));stream.geometry.translate(0,-.5,0);T.add(stream);
+  const FO=[];const fcol=[0xff5a1f,0xff8a1f,0xffd23f,0xffffff,0xff3b30];for(let i=0;i<70;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.018,8,6),mBasic(fcol[i%5]));m.visible=false;T.add(m);FO.push({m,life:0,a:0,u:0,up:0})}let spawnA=0;
+  STN.push({x:-4.6,z:-1.2,name:'Fizzy Volcano',glyph:'\u{1F30B}',hex:'#ff5a1f',pad:labPad(sciG,-4.6,-1.2,0xff8a4a),k:0,si:-1,
+    steps:[[2.2,"This is a pretend volcano. Let's make it erupt!"],[2.2,'First, a spoon of baking soda goes inside.'],[2.6,'Now we pour in some vinegar...'],[3.4,'Fizz! Bubbles of gas push the foam up and out!'],
+      [3,'Real volcanoes have very hot melted rock inside, called lava. It is too hot to touch!'],[1.6,'Wow! Great science!']],
+    reset(){FO.forEach(f=>{f.life=0;f.m.visible=false})},
+    upd(dt,S,t){const sd=amt(S,1,1),po=S.si===2?Math.sin(Math.min(1,S.stT/2.4)*Math.PI):0,er=S.si===3?1:S.si===4?.55:S.si===5?.25:0;
+      soda.visible=sd>0&&S.si<3;soda.scale.set(Math.max(.001,sd),Math.max(.001,.4*sd),Math.max(.001,sd));bk.rotation.z=-po*1.3;bk.position.set(.02-po*.15,top+.08+po*.5,-.42+po*.4);
+      stream.visible=po>.6;stream.position.set(bk.position.x+.07,bk.position.y+.03,bk.position.z);stream.scale.y=Math.max(.01,bk.position.y+.03-(top+.4));stream.rotation.z=0;spawnA+=dt*er*45;if(er>0&&S.si===3&&S.stT<.05)tone(200,90,.6,'sawtooth',.05);
+      while(spawnA>=1){spawnA--;const f=FO.find(f=>f.life<=0);if(!f)break;f.life=2.6;f.a=Math.random()*6.283;f.u=0;f.up=.06+Math.random()*.1*er;f.m.visible=true}
+      FO.forEach(f=>{if(f.life<=0)return;f.life-=dt;const k=1-f.life/2.6;f.u=Math.min(1,k*1.25);const pop=Math.max(0,1-k*6),r=.05+f.u*.27,y=top+.4-f.u*.36+pop*f.up;
+        f.m.position.set(Math.cos(f.a)*r,y+.012,Math.sin(f.a)*r);f.m.scale.setScalar(Math.min(1,f.life*2));if(f.life<=0)f.m.visible=false})}})}
+[[-4.6,3.6],[-1.6,3.6],[1.6,3.6],[4.6,3.6],[5.9,-1.2],[-5.9,-1.2]].forEach(([x,z],i)=>{STN[i].tx=x;STN[i].tz=z});
 // welcome mat + poster
 {const pm=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1),new THREE.MeshBasicMaterial({map:signTex('SCIENCE LAB','#2a6fd8','#ffffff'),toneMapped:false}));pm.position.set(-LHX+.12,2.4,-1);pm.rotation.y=Math.PI/2;pm.scale.set(1.4,1,1);sciG.add(pm)}
 // ---------- mission interior dressing ----------
@@ -1346,13 +1454,13 @@ function labMode(){const m=opsOn;sciG.visible=!m;opsG.visible=m;LCOL.forEach(c=>
   hemi.color.setHex(m?0xff5a46:0xfff8ef);hemi.groundColor.setHex(m?0x3a1010:0xc9ced6);hemi.intensity=m?.9:1.25;sun.intensity=labSaved.si*.35;LP.forEach(p=>p.material.color.setHex(m?0x551010:0xffffff))}
 function labLightsOff(){if(!labSaved)return;labSaved.w.g=labSaved.g;hemi.intensity=labSaved.hi;hemi.color.copy(labSaved.hc);hemi.groundColor.copy(labSaved.hg);sun.intensity=labSaved.si;labSaved=null}
 const _labSurf=labSurf;labSurf=function(x,z,r){const lx=x-IX,lz=z-IZ;if(Math.abs(lx)>LHX-.15-r||Math.abs(lz)>LHZ-.15-r)return 9;let s=0;for(const c of LCOL)if(!c.off&&Math.abs(lx-c.x)<=c.w/2+r&&Math.abs(lz-c.z)<=c.d/2+r&&c.h>s)s=c.h;return s};
-function snapCam(){const pos=robot.position;camAng=yaw+Math.PI;camPos.set(pos.x-Math.sin(yaw)*(insideLab?2.0:2.5),pos.y+1.2,pos.z-Math.cos(yaw)*(insideLab?2.0:2.5));if(insideLab){camPos.x=Math.max(IX-LHX+.4,Math.min(IX+LHX-.4,camPos.x));camPos.z=Math.max(IZ-LHZ+.4,Math.min(IZ+LHZ-.4,camPos.z));camPos.y=Math.min(3.1,camPos.y)}camD=insideLab?2:2.2;return;camPos.set(pos.x-Math.sin(yaw)*2.5,pos.y+1.2,pos.z-Math.cos(yaw)*2.5);camD=2.2}
+function snapCam(){const pos=robot.position;if(camLk)camLk.set(pos.x,pos.y+.12,pos.z);camAng=yaw+Math.PI;camPos.set(pos.x-Math.sin(yaw)*(insideLab?2.0:2.5),pos.y+1.2,pos.z-Math.cos(yaw)*(insideLab?2.0:2.5));if(insideLab){camPos.x=Math.max(IX-LHX+.4,Math.min(IX+LHX-.4,camPos.x));camPos.z=Math.max(IZ-LHZ+.4,Math.min(IZ+LHZ-.4,camPos.z));camPos.y=Math.min(3.1,camPos.y)}camD=insideLab?2:2.2;return;camPos.set(pos.x-Math.sin(yaw)*2.5,pos.y+1.2,pos.z-Math.cos(yaw)*2.5);camD=2.2}
 function enterLab(){const D=LAB_DOORS[W.id];labOut={x:D.x,z:D.z};insideLab=true;lab.visible=true;labMode();
-  robot.position.set(IX,.55,IZ-2.2);yaw=0;vel.set(0,0,0);vF=vL=wY=0;lastG=0;grounded=true;goTo=null;goMark.visible=false;guide.visible=false;STN.forEach(s2=>{s2.k=0;s2.on=false});TERM.forEach(tm=>tm.on=false);snapCam();
+  robot.position.set(IX,.55,IZ-2.2);yaw=0;vel.set(0,0,0);vF=vL=wY=0;lastG=0;grounded=true;goTo=null;goMark.visible=false;guide.visible=false;STN.forEach(s2=>{s2.k=0;s2.on=false;s2.si=-1;if(s2.reset)s2.reset()});TERM.forEach(tm=>tm.on=false);snapCam();
   tone(500,800,.2,'sine',.12);
   if(opsOn){radio('You are inside the habitat. Emergency power only. Read the logs and find the manual override.');
     if(!EN.some(e=>e.inside)&&!opsOverride){for(let i=0;i<2;i++){const d=makeDrone(false);d.g.position.set(IX+(i?3:-3),2,IZ+2);opsRoot.add(d.g);EN.push({...d,heavy:false,hp:3,a:i*3,dist:3.2,alt:1.3,fireT:2.5+i,burst:0,flash:0,ph:0,inside:true})}}}
-  else speak('Welcome to the Science Lab! Walk onto a glowing circle to try an experiment.')}
+  else speak('Welcome to the Science Lab! There are six experiments. Walk onto a glowing circle to try one.')}
 function labWarm(){try{lab.visible=true;sciG.visible=opsG.visible=true;renderer.compile(scene,cam)}catch(_){}lab.visible=false}
 setTimeout(labWarm,1500);
 {let n=0;const sp=new THREE.Sphere();(DECOR.zoo||new THREE.Group()).traverse(o=>{if(!o.isMesh||!o.castShadow)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();sp.copy(o.geometry.boundingSphere);const sc=Math.max(o.scale.x,o.scale.y,o.scale.z);if(sp.radius*sc<.6||o.isInstancedMesh){o.castShadow=false;n++}});window._zooNoShadow=n}
@@ -1389,8 +1497,9 @@ function labStep(dt){const pos=robot.position;if(labSeq)labSeqStep(dt);
   {const bd=$('bDoor'),show=!!labOffer&&!labSeq&&!gameOver&&!armBusy();bd.classList.toggle('show',show);if(show)bd.textContent=labOffer==='in'?(opsOn?'ENTER HABITAT':'ENTER LAB'):'GO OUTSIDE'}
   if(labOffer){const D=labOffer==='in'?LAB_DOORS[W.id]:{x:IX,z:IZ-4.1};doorMark.position.set(D.x,surfaceAt(D.x,D.z)+.06,D.z);doorMark.visible=true;doorMark.scale.setScalar(1+Math.sin(t*6)*.1)}else doorMark.visible=false;
   if(!insideLab)return;const lx=pos.x-IX,lz=pos.z-IZ;
-  if(!opsOn){STN.forEach(st=>{const d=Math.hypot(lx-st.x,lz-st.z);if(d<.75&&!st.on){st.on=true;speak(st.say);showCard({kind:'letter',glyph:st.glyph,name:st.name,hex:st.hex});cardT=1.6;ding()}else if(d>2.2)st.on=false;
-      st.k+=((st.on?1:0)-st.k)*Math.min(1,dt*(st.on?.9:1.5));st.pad.material.opacity=st.on?.35:.6+Math.sin(t*4)*.3;st.upd(dt,st.k,t)})}
+  if(!opsOn){STN.forEach(st=>{const d=Math.hypot(lx-st.x,lz-st.z);if(d<.75&&!st.on){st.on=true;stnStart(st);showCard({kind:'letter',glyph:st.glyph,name:st.name,hex:st.hex});cardT=1.6;ding()}
+      else if(d>2.2&&st.on){st.on=false;if(stnActive===st){stnActive=null;try{speechSynthesis.cancel()}catch(_){}}}
+      st.k+=((st.on?1:0)-st.k)*Math.min(1,dt*(st.on?.9:1.5));st.pad.material.opacity=st.on?.35:.6+Math.sin(t*4)*.3;if(st.on)stnRun(st,dt);st.upd(dt,st,t)})}
   else{const flick=Math.random()<.04?.35:1;hemi.intensity=(.8+Math.sin(t*2.2)*.25)*flick;
     sparkT.v-=dt;if(sparkT.v<=0){sparkT.v=.6+Math.random()*1.5;const tm=TERM[Math.random()*3|0];_h.set(IX+tm.x,1.6,IZ+tm.z+.3);puffSpark(_h);tone(1800,900,.05,'square',.02)}
     TERM.forEach(tm=>{const d=Math.hypot(lx-tm.x,lz-tm.z);tm.pad.material.opacity=tm.on?.3:.6+Math.sin(t*4)*.3;
@@ -1846,8 +1955,11 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
   camD+=(allow-camD)*Math.min(1,(allow<camD?12:2)*dt);
   tmp.set(pos.x+ux*camD,pos.y+.3+uy*camD,pos.z+uz*camD);
   if(insideLab){tmp.x=Math.max(IX-LHX+.4,Math.min(IX+LHX-.4,tmp.x));tmp.z=Math.max(IZ-LHZ+.4,Math.min(IZ+LHZ-.4,tmp.z));if(camD<1.6)tmp.y+=(1.6-camD)*.5;let tb=0;for(const c of LCOL)if(!c.off&&Math.abs(tmp.x-IX-c.x)<=c.w/2+.25&&Math.abs(tmp.z-IZ-c.z)<=c.d/2+.25)tb=Math.max(tb,c.h);tmp.y=Math.min(3.2,Math.max(tb+.35,tmp.y))}
-  else tmp.y=Math.max(surfaceAt(tmp.x,tmp.z,.25)+.35,tmp.y);camPos.lerp(tmp,Math.min(1,6*dt));cam.position.copy(camPos);
-  cam.lookAt(pos.x,pos.y+.12,pos.z);}
+  else tmp.y=Math.max(surfaceAt(tmp.x,tmp.z,.25)+.35,tmp.y);if(!camLk){camLk=new THREE.Vector3(pos.x,pos.y+.12,pos.z);_lk=new THREE.Vector3()}
+  /* science lab: while an experiment runs, the camera moves in close over the robot's shoulder */
+  let lr=6;const SV=insideLab&&!opsOn&&stnActive&&stnActive.on&&stnActive.tx!==undefined?stnActive:null;
+  if(SV){const dx=SV.x-SV.tx,dz=SV.z-SV.tz,dl=Math.hypot(dx,dz)||1,a1=dx/dl,a2=dz/dl;tmp.set(IX+SV.tx+a1*1.6-a2*.3,1.95,IZ+SV.tz+a2*1.6+a1*.3);lr=2.2;_lk.set(IX+SV.tx,1.12,IZ+SV.tz)}else _lk.set(pos.x,pos.y+.12,pos.z);
+  camLk.lerp(_lk,Math.min(1,(SV?2.4:9)*dt));camPos.lerp(tmp,Math.min(1,lr*dt));cam.position.copy(camPos);cam.lookAt(camLk);}
   sky.position.copy(cam.position);stars.position.copy(cam.position);sunDisc.position.copy(cam.position).addScaledVector(SUN_DIR,1500);
   sun.target.position.set(pos.x,pos.y-h,pos.z);sun.position.copy(sun.target.position).addScaledVector(SUN_DIR,60);
   PADS.forEach(pd=>pd.mat.emissiveIntensity=pd===onPad&&fuel<100?.9+.5*Math.sin(t*10):.6);
