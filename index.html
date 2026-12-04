@@ -1279,7 +1279,7 @@ function wallSign(par,x,z,ry,txt){const m=new THREE.Mesh(new THREE.PlaneGeometry
 const STN=[];let stnActive=null;
 /* each experiment runs as a short lesson: steps [min seconds, what the teacher voice says].
    The next step starts when the voice has finished (or after a fallback time when the voice is off). */
-function stnStart(st){st.si=0;st.stT=0;st.spoke=false;st.sdone=false;stnActive=st;if(st.reset)st.reset()}
+function stnStart(st){st.view=true;st.si=0;st.stT=0;st.spoke=false;st.sdone=false;stnActive=st;if(st.reset)st.reset()}
 function stnRun(st,dt){if(st.si<0||st.si>=st.steps.length)return;const s=st.steps[st.si];
   if(!st.spoke){st.spoke=true;st.sdone=false;st.maxT=s[0]+1.2+s[1].length*.07;const si=st.si;speak(s[1],false,()=>{if(st.si===si)st.sdone=true})}
   st.stT+=dt;if(st.stT>=s[0]&&(st.sdone||!voiceOn||st.stT>st.maxT)){st.si++;st.stT=0;st.spoke=false}}
@@ -1510,7 +1510,9 @@ function labStep(dt){const pos=robot.position;if(labSeq)labSeqStep(dt);
         else{opsOverride=true;tm.scr.material.map=termTex(['WARDEN // MANUAL','OVERRIDE ENGAGED','CORE POWER: 35%','> STAND DOWN'],'#58ff8a');
           radio(core&&!core.dead?'Override engaged. WARDEN’s core just lost most of its power. Finish it.':'Override engaged. When WARDEN’s core shows up it will be running on emergency power.');if(core&&!core.dead)core.hp=Math.min(core.hp,15);ding()}}
       else if(d>2.2)tm.on=false})}}
-function tapGo(px,py){if(labSeq)return;const r=cv.getBoundingClientRect();ndc.set((px-r.left)/r.width*2-1,-(py-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+function tapGo(px,py){if(labSeq)return;
+  if(insideLab&&!opsOn&&stnActive&&stnActive.on&&stnActive.view&&stnActive.tx!==undefined){const S=stnActive,dx=S.x-S.tx,dz=S.z-S.tz,dl=Math.hypot(dx,dz)||1,bx=IX+S.x+dx/dl*2.4,bz=IZ+S.z+dz/dl*2.4;
+    S.view=false;goTo={x:bx,z:bz};goBlock=0;goMark.position.set(bx,surfaceAt(bx,bz)+.07,bz);goMark.visible=true;tone(660,990,.12,'sine',.12);return}const r=cv.getBoundingClientRect();ndc.set((px-r.left)/r.width*2-1,-(py-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
   {const D=insideLab?{x:IX,z:IZ-4.1,frame:labExitFrame}:LAB_DOORS[W.id];if(D&&D.frame&&!labSeq){const dh=ray.intersectObject(D.frame,true)[0];if(dh&&dh.distance<40){goTo={x:D.x,z:D.z,act:'door'};goBlock=0;goMark.position.set(D.x,surfaceAt(D.x,D.z)+.07,D.z);goMark.visible=true;tone(660,990,.12,'sine',.12);return}}}
   if(!armBusy()){const tm=toys.filter(o=>!o.fall).map(o=>o.m),th=ray.intersectObjects(arm.toy?[basket]:[...tm,basket],true)[0];
     if(th){if(arm.toy){if(inReach(basketTop()))startDrop();else{goTo={x:basket.position.x,z:basket.position.z,act:'drop'};goBlock=0}tone(660,990,.12,'sine',.12);return}
@@ -1519,6 +1521,10 @@ function tapGo(px,py){if(labSeq)return;const r=cv.getBoundingClientRect();ndc.se
   const objs=tokens.filter(k=>!k.got).map(k=>k.spr),hit=ray.intersectObjects(objs,true)[0];let tx,tz;
   if(hit){let o=hit.object;while(o.parent&&!objs.includes(o))o=o.parent;tx=o.position.x;tz=o.position.z}
   else{const o=ray.ray.origin,d=ray.ray.direction;let ok=false;for(let s2=.5;s2<150;s2+=.3){const x=o.x+d.x*s2,y=o.y+d.y*s2,z=o.z+d.z*s2;if(y<=surfaceAt(x,z)){tx=x;tz=z;ok=true;break}}if(!ok)return}
+  if(insideLab){const p=robot.position;for(const c of LCOL){if(c.off)continue;const cx=IX+c.x,cz=IZ+c.z,hw=c.w/2+.4,hd=c.d/2+.4;if(Math.abs(tx-cx)<hw&&Math.abs(tz-cz)<hd){
+      /* tapped a table: stop on the floor at the side of the table facing the robot */
+      const ex=hw-Math.abs(tx-cx),ez=hd-Math.abs(tz-cz);if(ex<ez)tx=cx+Math.sign((p.x-cx)||1)*hw;else tz=cz+Math.sign((p.z-cz)||1)*hd}}
+    tx=Math.max(IX-LHX+.5,Math.min(IX+LHX-.5,tx));tz=Math.max(IZ-LHZ+.5,Math.min(IZ+LHZ-.5,tz))}
   goTo={x:tx,z:tz};goBlock=0;goMark.position.set(tx,surfaceAt(tx,tz)+.07,tz);goMark.visible=true;tone(660,990,.12,'sine',.12)}
 cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});tapS.set(e.pointerId,{x:e.clientX,y:e.clientY,t:performance.now(),n:pts.size});try{cv.setPointerCapture(e.pointerId)}catch(_){}if(pts.size===2){const [a,b]=[...pts.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);zoom0=zoom}hideHint()});
 cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;
@@ -1957,7 +1963,7 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
   if(insideLab){tmp.x=Math.max(IX-LHX+.4,Math.min(IX+LHX-.4,tmp.x));tmp.z=Math.max(IZ-LHZ+.4,Math.min(IZ+LHZ-.4,tmp.z));if(camD<1.6)tmp.y+=(1.6-camD)*.5;let tb=0;for(const c of LCOL)if(!c.off&&Math.abs(tmp.x-IX-c.x)<=c.w/2+.25&&Math.abs(tmp.z-IZ-c.z)<=c.d/2+.25)tb=Math.max(tb,c.h);tmp.y=Math.min(3.2,Math.max(tb+.35,tmp.y))}
   else tmp.y=Math.max(surfaceAt(tmp.x,tmp.z,.25)+.35,tmp.y);if(!camLk){camLk=new THREE.Vector3(pos.x,pos.y+.12,pos.z);_lk=new THREE.Vector3()}
   /* science lab: while an experiment runs, the camera moves in close over the robot's shoulder */
-  let lr=6;const SV=insideLab&&!opsOn&&stnActive&&stnActive.on&&stnActive.tx!==undefined?stnActive:null;
+  let lr=6;if(stnActive&&stnActive.view&&(spd>.25||goTo))stnActive.view=false;const SV=insideLab&&!opsOn&&stnActive&&stnActive.on&&stnActive.view&&stnActive.tx!==undefined?stnActive:null;
   if(SV){const dx=SV.x-SV.tx,dz=SV.z-SV.tz,dl=Math.hypot(dx,dz)||1,a1=dx/dl,a2=dz/dl;tmp.set(IX+SV.tx+a1*1.6-a2*.3,1.95,IZ+SV.tz+a2*1.6+a1*.3);lr=2.2;_lk.set(IX+SV.tx,1.12,IZ+SV.tz)}else _lk.set(pos.x,pos.y+.12,pos.z);
   camLk.lerp(_lk,Math.min(1,(SV?2.4:9)*dt));camPos.lerp(tmp,Math.min(1,lr*dt));cam.position.copy(camPos);cam.lookAt(camLk);}
   sky.position.copy(cam.position);stars.position.copy(cam.position);sunDisc.position.copy(cam.position).addScaledVector(SUN_DIR,1500);
