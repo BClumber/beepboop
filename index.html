@@ -1488,6 +1488,13 @@ const MC={};const M=(k,c,o)=>MC[k]||(MC[k]=std(c,o));
 const sp=(geo,m,x,y,z,par=SST)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);par.add(o);return o};
 const dp=(geo,m,x,y,z,par=shop)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);par.add(o);return o};
 const col=(x,z,w,d,h)=>SCOL.push({x,z,w,d,h});
+// ---- small shared animation helpers: easing curves, frame-rate independent smoothing, springs ----
+const EZ={c:k=>Math.max(0,Math.min(1,k)),io:k=>(k=Math.max(0,Math.min(1,k)))<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,out:k=>1-Math.pow(1-Math.max(0,Math.min(1,k)),3),inn:k=>Math.pow(Math.max(0,Math.min(1,k)),3),
+  back:k=>{k=Math.max(0,Math.min(1,k));const c=1.70158;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)},
+  bounce:k=>{k=Math.max(0,Math.min(1,k));const n=7.5625,d=2.75;return k<1/d?n*k*k:k<2/d?n*(k-=1.5/d)*k+.75:k<2.5/d?n*(k-=2.25/d)*k+.9375:n*(k-=2.625/d)*k+.984375},
+  seg:(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)))};
+const sm2=(c,g,r,dt)=>c+(g-c)*(1-Math.exp(-r*dt));
+function spr(o,k,g,dt,K=90,D=11){const v=k+'_v';if(o[k]===undefined)o[k]=g;o[v]=(o[v]||0)+((g-o[k])*K-(o[v]||0)*D)*Math.min(dt,.05);o[k]+=o[v]*Math.min(dt,.05);return o[k]}
 function cvTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}t.userData={c,g};return t}
 let seed=99;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 function grain(g,w,h,base,dark,o={}){g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<(o.n||80);i++){const y=rnd()*h,a=.06+rnd()*.22,ph=rnd()*9;g.strokeStyle=dark;g.globalAlpha=a;g.lineWidth=.6+rnd()*2.4;g.beginPath();g.moveTo(0,y);for(let x=0;x<=w;x+=12)g.lineTo(x,y+Math.sin(x*.012*(o.f||1)+ph)*(o.wav||3));g.stroke()}
@@ -1574,19 +1581,45 @@ function stn(o){o.k=0;o.si=-1;o.on=false;WSTN.push(o);return o}
 // ======================= MACHINES =======================
 // ---------- helper: a friendly humanoid shop robot ----------
 function shopBot(x,z,ry,c){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;shop.add(g);const mC=std(c,{roughness:.42});
-  for(const sx of [-1,1]){dp(cyl(.055,.065,.42,10),mMach,sx*.1,.27,0,g);dp(B(.15,.07,.24),mC,sx*.1,.035,.03,g)}
-  dp(B(.34,.12,.22),mMach,0,.52,0,g);const torso=dp(rbox(.42,.46,.28,.08),mC,0,.8,0,g);
-  const scr=dp(B(.22,.14,.02),mBlk,0,.85,.145,g);dp(new THREE.CircleGeometry(.03,12),mBasic(0x33ff88),0,.85,.156,g);
-  const head=new THREE.Group();head.position.y=1.12;g.add(head);dp(rbox(.36,.28,.28,.1),M('botW',0xeef1f4,{roughness:.45}),0,.1,0,head);dp(B(.28,.17,.02),mBlk,0,.1,.14,head);
+  const legs=[];for(const sx of [-1,1]){const hip=new THREE.Group();hip.position.set(sx*.1,.48,0);g.add(hip);dp(new THREE.SphereGeometry(.058,10,8),mMach,0,0,0,hip);dp(cyl(.055,.06,.24,10),mMach,0,-.12,0,hip);
+    const kn=new THREE.Group();kn.position.y=-.24;hip.add(kn);dp(new THREE.SphereGeometry(.05,10,8),mMach,0,0,0,kn);dp(cyl(.05,.06,.2,10),mMach,0,-.1,0,kn);
+    const ft=new THREE.Group();ft.position.y=-.21;kn.add(ft);dp(B(.15,.06,.24),mC,0,0,.03,ft);legs.push({hip,kn,ft,sx})}
+  const body=new THREE.Group();g.add(body);dp(B(.34,.12,.22),mMach,0,.52,0,body);const torso=dp(rbox(.42,.46,.28,.08),mC,0,.8,0,body);
+  dp(B(.22,.14,.02),mBlk,0,.85,.145,body);dp(new THREE.CircleGeometry(.03,12),mBasic(0x33ff88),0,.85,.156,body);
+  const neck=new THREE.Group();neck.position.y=1.04;body.add(neck);dp(cyl(.05,.06,.08,10),mMach,0,.01,0,neck);const head=new THREE.Group();head.position.y=.08;neck.add(head);
+  dp(rbox(.36,.28,.28,.1),M('botW',0xeef1f4,{roughness:.45}),0,.1,0,head);dp(B(.28,.17,.02),mBlk,0,.1,.14,head);
   const eyes=[-1,1].map(sx=>dp(new THREE.CircleGeometry(.03,14),mBasic(0x5fe3ff),sx*.06,.12,.152,head));
   const smile=dp(new THREE.TorusGeometry(.04,.008,6,12,Math.PI),mBasic(0x5fe3ff),0,.075,.152,head);smile.rotation.z=Math.PI;
-  dp(cyl(.008,.008,.12),mMach,0,.3,0,head);dp(new THREE.SphereGeometry(.025,10,8),mBasic(0xff6a3a),0,.37,0,head);
-  const sh=[],el=[];for(const sx of [-1,1]){const s=new THREE.Group();s.position.set(sx*.26,1.0,0);g.add(s);dp(new THREE.SphereGeometry(.06,12,10),mMach,0,0,0,s);
-    const ua=dp(cyl(.04,.04,.28,10),mC,0,-.15,0,s);const e=new THREE.Group();e.position.y=-.3;s.add(e);dp(new THREE.SphereGeometry(.045,10,8),mMach,0,0,0,e);dp(cyl(.035,.035,.24,10),mC,0,-.13,0,e);
-    dp(new THREE.SphereGeometry(.05,10,8),mMach,0,-.28,0,e);sh.push(s);el.push(e);s.rotation.z=sx*.08}
-  return {g,head,sh,el,eyes,torso,mC}}
+  dp(cyl(.008,.008,.12),mMach,0,.3,0,head);const ant=dp(new THREE.SphereGeometry(.025,10,8),mBasic(0xff6a3a),0,.37,0,head);
+  const arms=[];for(const sx of [-1,1]){const s=new THREE.Group();s.position.set(sx*.26,1.0,0);body.add(s);dp(new THREE.SphereGeometry(.06,12,10),mMach,0,0,0,s);dp(cyl(.04,.04,.28,10),mC,0,-.15,0,s);
+    const e=new THREE.Group();e.position.y=-.3;s.add(e);dp(new THREE.SphereGeometry(.045,10,8),mMach,0,0,0,e);dp(cyl(.035,.035,.2,10),mC,0,-.11,0,e);
+    const w=new THREE.Group();w.position.y=-.23;e.add(w);dp(new THREE.SphereGeometry(.033,8,6),mMach,0,0,0,w);dp(B(.07,.05,.04),mMach,0,-.04,0,w);
+    const f=[-1,1].map(fs=>{const fg=new THREE.Group();fg.position.set(fs*.025,-.06,0);w.add(fg);dp(B(.018,.055,.024),mMach,0,-.027,0,fg);return fg});
+    arms.push({s,e,w,f,sx,j:{sx:0,sz:sx*.08,ex:-.2,ez:0,wx:0,g:0}})}
+  return {g,body,head,neck,arms,legs,eyes,torso,mC,ant,ph:0,bl:1,hy:0,hp:0,seed:Math.random()*6,sh:arms.map(a=>a.s),el:arms.map(a=>a.e)}}
+const _bv=new THREE.Vector3(),_bv2=new THREE.Vector3();
+function toBot(b,x,y,z){b.g.updateMatrixWorld(true);return b.g.worldToLocal(new THREE.Vector3(x+SX,y,z+SZ))}
+// one animation tick for a humanoid: step cycle, breathing, head tracking, blinking, arm IK (shoulder/elbow/wrist) and finger grip
+function botTick(b,dt,o={}){const T=t,sp=o.spd||0;b.ws=sm2(b.ws||0,Math.min(1,sp/.35),8,dt);b.ph+=dt*sp*12;const w=b.ws,ph=b.ph;
+  b.legs.forEach((L,i)=>{const p=ph+(i?Math.PI:0),s=Math.sin(p),c=Math.cos(p);L.hip.rotation.x=-s*.45*w;L.kn.rotation.x=Math.max(0,c)*.8*w;L.ft.rotation.x=-(L.hip.rotation.x+L.kn.rotation.x)*.9});
+  const br=Math.sin(T*2.1+b.seed);b.body.position.y=Math.abs(Math.sin(ph))*.028*w-.012*w+br*.004;b.body.rotation.z=Math.sin(ph)*.05*w+Math.sin(T*.7+b.seed)*.012;b.body.rotation.x=.04*w;
+  b.torso.scale.set(1+br*.01,1+br*.016,1+br*.01);
+  let hy=Math.sin(T*.6+b.seed)*.15,hp=0;if(o.look){b.g.updateMatrixWorld(true);const v=b.g.worldToLocal(_bv2.copy(o.look));hy=Math.max(-1.1,Math.min(1.1,Math.atan2(v.x,v.z)));hp=Math.max(-.5,Math.min(.45,Math.atan2(v.y-1.2,Math.hypot(v.x,v.z))))}
+  b.hy=sm2(b.hy,hy,5,dt);b.hp=sm2(b.hp,hp,5,dt);b.neck.rotation.y=b.hy;b.head.rotation.x=-b.hp;b.head.rotation.z=sm2(b.head.rotation.z,o.tilt||0,6,dt);
+  b.bl-=dt;if(b.bl<0)b.bl=2+Math.random()*3;const ey=b.bl<.12?.12:1;b.eyes.forEach(e=>e.scale.y=ey);b.ant.position.y=.37+Math.sin(T*4+b.seed)*.006;
+  b.arms.forEach((a,i)=>{const tg=o.arms?o.arms[i]:null,J=a.j;let sx,sz,ex,ez=0,wx=0;const grip=o.grip?!!o.grip[i]:false;
+    if(tg==='wave'){sx=-.15;sz=a.sx*2.6;ex=-.3;ez=a.sx*.45*Math.sin(T*9);wx=.2}
+    else if(tg&&tg.isVector3){const v=_bv2.copy(tg).sub(a.s.position).sub(b.body.position);const d=Math.max(.15,Math.min(.575,v.length()));v.normalize();const L1=.3,L2=.285;
+      const al=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))),ga=Math.acos(Math.max(-1,Math.min(1,(L1*L1+L2*L2-d*d)/(2*L1*L2))));
+      sz=Math.asin(Math.max(-1,Math.min(1,v.x)));sx=Math.atan2(-v.z,-v.y)+al;ex=-(Math.PI-ga);wx=-.25}
+    else{sx=Math.sin(ph+(i?0:Math.PI))*.45*w+Math.sin(T*1.3+i+b.seed)*.03;sz=a.sx*(.09+br*.012);ex=-.2-.2*w}
+    const r=o.fast?18:10;J.sx=sm2(J.sx,sx,r,dt);J.sz=sm2(J.sz,sz,r,dt);J.ex=sm2(J.ex,ex,r,dt);J.ez=sm2(J.ez,ez,16,dt);J.wx=sm2(J.wx,wx,r,dt);J.g=sm2(J.g,grip?1:0,12,dt);
+    a.s.rotation.set(J.sx,0,J.sz);a.e.rotation.set(J.ex,0,J.ez);a.w.rotation.x=J.wx;a.f.forEach((f,k)=>f.rotation.z=(k?1:-1)*(.25-.6*J.g))})}
+// walk a bot toward (x,z) at speed v; returns the speed actually used (feeds the step cycle)
+function botWalk(b,S2,x,z,v,dt,faceYaw){const dx=x-S2.x,dz=z-S2.z,d=Math.hypot(dx,dz);let sp=0;if(d>.015){const st=Math.min(d,v*dt*Math.min(1,d/.15+.3));S2.x+=dx/d*st;S2.z+=dz/d*st;sp=st/Math.max(dt,1e-4)}
+  const yT=d>.06?Math.atan2(dx,dz):faceYaw;S2.yaw+=wrapA(yT-S2.yaw)*(1-Math.exp(-6*dt));b.g.position.set(S2.x,0,S2.z);b.g.rotation.y=S2.yaw;return sp}
 function botGear(b,muff=true){const gl=dp(B(.3,.08,.03),new THREE.MeshStandardMaterial({color:lin(0xffa21a),transparent:true,opacity:.6,roughness:.1}),0,.13,.16,b.head);
-  if(muff){for(const sx of [-1,1]){const c=dp(cyl(.06,.06,.05,14),mRed,sx*.2,.1,0,b.head);c.rotation.z=Math.PI/2}const bd=dp(new THREE.TorusGeometry(.2,.015,6,16,Math.PI),mBlk,0,.1,0,b.head)}return gl}
+  if(muff){for(const sx of [-1,1]){const c=dp(cyl(.06,.06,.05,14),mRed,sx*.2,.1,0,b.head);c.rotation.z=Math.PI/2}dp(new THREE.TorusGeometry(.2,.015,6,16,Math.PI),mBlk,0,.1,0,b.head)}return gl}
 // ---------- table saw ----------
 const bladeT=cvTex(128,128,g=>{g.fillStyle='#c9cfd6';g.beginPath();g.arc(64,64,62,0,6.283);g.fill();g.fillStyle='#555';for(let i=0;i<24;i++){g.save();g.translate(64,64);g.rotate(i/24*6.283);g.beginPath();g.moveTo(0,-64);g.lineTo(7,-54);g.lineTo(0,-54);g.fill();g.restore()}
   g.strokeStyle='#8d949c';g.lineWidth=2;for(let i=0;i<4;i++){g.save();g.translate(64,64);g.rotate(i*1.57);g.beginPath();g.moveTo(0,-20);g.lineTo(0,-46);g.stroke();g.restore()}g.fillStyle='#d8322a';g.beginPath();g.arc(64,64,18,0,6.283);g.fill();g.fillStyle='#333';g.beginPath();g.arc(64,64,6,0,6.283);g.fill()});
@@ -1616,16 +1649,17 @@ jointer(-3.6,-1.4);planer(-3.6,1.9);bandsaw(-11.6,-7.95);bandsaw(-9.8,-7.95);dri
 // panel saw (vertical) on the right wall
 {const g=new THREE.Group();g.position.set(12.55,0,-6.3);SST.add(g);sp(B(.25,2.5,3.9),mSteel,.25,1.35,0,g);sp(B(.5,.12,3.9),mSteel,-.05,.32,0,g);for(const zz of [-1.7,0,1.7])sp(B(.5,.3,.08),mSteel,-.05,.15,zz,g);
   sp(B(.03,1.22,2.44),mBirch,-.05,1.0,.2,g);col(12.55,-6.3,.9,4.0,2.6);shadowUnder(12.45,-6.3,.8,3.8);sign(SST,'PANEL SAW',12.6,2.85,-6.3,-Math.PI/2,.9)}
-const psCar=new THREE.Group();psCar.position.set(12.42,1.4,-6.3);shop.add(psCar);dp(B(.22,.4,.3),mOrg,0,0,0,psCar);dp(cyl(.13,.13,.02,18),mCast,-.13,-.12,0,psCar).rotation.z=Math.PI/2;
+const psCar=new THREE.Group();psCar.position.set(12.42,1.4,-6.3);shop.add(psCar);dp(B(.22,.4,.3),mOrg,0,0,0,psCar);const psBl=new THREE.Group();psBl.position.set(-.13,-.12,0);psCar.add(psBl);dp(cyl(.13,.13,.006,24),mBlade,0,0,0,psBl).rotation.z=Math.PI/2;
 for(const zz of [-.1,.1])dp(B(.04,2.5,.04),mCast,.12,0,zz,psCar).position.y=0;
 // wide belt sander
 {const g=new THREE.Group();g.position.set(11.6,0,-2.0);SST.add(g);sp(B(1.5,1.9,1.1),mGrn,0,.95,0,g);sp(B(1.5,.25,.35),mBlk,0,.92,-.7,g);sp(B(1.5,.25,.35),mBlk,0,.92,.7,g);sp(B(1.2,.04,.4),mCast,0,1.05,-.7,g);
   sp(B(1.2,.04,.4),mCast,0,1.05,.7,g);sp(B(.3,.4,.06),mMach,.6,1.4,-.58,g);sp(cyl(.18,.18,.35,12),mDuct,0,2.05,0,g);sign(SST,'WIDE BELT SANDER',10.83,1.5,-2.0,-Math.PI/2,.9);col(11.6,-2.0,1.6,2.0,2.1);shadowUnder(11.6,-2,1.6,2)}
-const wbPanel=dp(B(.9,.02,.5),mBirch,11.6,1.08,-2.6);
+const wbPanel=dp(B(.9,.02,.5),mBirch,11.6,1.1,-2.6);const beltT=cvTex(64,64,g=>{g.fillStyle='#202224';g.fillRect(0,0,64,64);g.fillStyle='#3a3d41';for(let y=0;y<64;y+=8)g.fillRect(0,y,64,3)},[4,3]);for(const zz of [-2.7,-1.3]){const b=dp(new THREE.PlaneGeometry(1.2,.4),new THREE.MeshStandardMaterial({map:beltT,roughness:.9}),11.6,1.077,zz);b.rotation.x=-Math.PI/2}
 // edgebander along the right wall
 {const g=new THREE.Group();g.position.set(12.4,0,2.1);SST.add(g);sp(B(.75,.85,3.8),mWht,0,.43,0,g);sp(B(.2,.45,3.6),mWht,.27,1.05,0,g);sp(B(.3,.04,3.8),mCast,-.2,.87,0,g);sp(B(.06,.35,3.8),mGlassT,-.33,1.05,0,g);
   sp(B(.6,.1,3.8),mBlu,0,.78,0,g);sp(cyl(.13,.13,.06,18),mBlk,.05,1.25,-1.4,g);sign(SST,'EDGEBANDER',12.0,.55,2.1,-Math.PI/2,.9);col(12.4,2.1,.9,3.9,1.3);shadowUnder(12.4,2.1,.9,3.8)}
-const ebPanel=dp(B(.02,.5,.8),mMel,12.15,1.14,.5),ebRoll=dp(cyl(.12,.12,.05,18),M('ebtape',0xf6efe0,{roughness:.6}),12.45,1.3,.7);
+const ebPanel=dp(B(.02,.5,.8),mMel,12.15,1.14,.5),ebRoll=dp(cyl(.12,.12,.05,18),M('ebtape',0xf6efe0,{roughness:.6}),12.45,1.3,.7);const rolT=cvTex(64,16,g=>{g.fillStyle='#2a2d31';g.fillRect(0,0,64,16);g.fillStyle='#e8b923';g.fillRect(0,0,10,16);g.fillRect(32,0,10,16)});const ebRollers=[.9,1.5,2.1,2.7,3.3].map(zz=>dp(cyl(.045,.045,.16,14),new THREE.MeshStandardMaterial({map:rolT,roughness:.5}),12.05,1.2,zz));
+const bags=[-6.25,-6.85].map(zz=>dp(cyl(.26,.26,1.3,16),new THREE.MeshStandardMaterial({color:lin(0xf4f2ec),transparent:true,opacity:.92,roughness:.95}),-12.35,.7,zz));col(-12.35,-6.55,.6,1.2,1.4);
 // vacuum press
 {const g=new THREE.Group();g.position.set(8.6,0,-6.8);SST.add(g);sp(B(2.6,.08,1.5),mMach,0,.82,0,g);for(const sx of [-1,1])for(const sz of [-1,1])sp(B(.08,.8,.08),mSteel,sx*1.2,.4,sz*.65,g);
   sp(B(2.4,.06,1.3),M('vac',0x2b2d30,{roughness:.35}),0,.89,0,g);sp(B(.9,.02,.6),mBirch,-.3,.86,0,g);sp(B(.5,.4,.4),mBlu,1.0,.2,0,g);sp(cyl(.03,.03,.5),mFlex,.95,.55,.2,g);
@@ -1676,7 +1710,7 @@ function bench(x,z,w,d,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.r
 // station pads + wall signs
 const STX=[
  {n:'SAFETY FIRST',x:-2.8,z:-6.2,tx:-2.8,tz:-8.3,c:0xffd23f},{n:'WOOD TYPES',x:-9.4,z:2.0,tx:-11.2,tz:2.0,c:0xc98a4a},{n:'MEASURE',x:2.2,z:-5.1,tx:2.2,tz:-3.3,c:0x5ab8ff},
- {n:'TABLE SAW',x:-8.1,z:-5.4,tx:-7.05,tz:-3.4,c:0xff6a5a},{n:'CNC ROUTER',x:7.5,z:3.6,tx:7.5,tz:6.6,c:0x6bdc5c},{n:'LASER',x:1.4,z:5.9,tx:1.4,tz:8.25,c:0xff5ab0},
+ {n:'TABLE SAW',x:-8.5,z:-5.2,tx:-7.05,tz:-3.4,c:0xff6a5a},{n:'CNC ROUTER',x:7.5,z:3.6,tx:7.5,tz:6.6,c:0x6bdc5c},{n:'LASER',x:1.4,z:5.9,tx:1.4,tz:8.25,c:0xff5ab0},
  {n:'SANDING',x:-3.6,z:6.4,tx:-3.6,tz:8.4,c:0xc08bff},{n:'BUILD IT',x:4.0,z:0.0,tx:4.0,tz:1.8,c:0xffa53a}];
 // ======================= STATION 1: SAFETY FIRST =======================
 {const S=STX[0];const BZ=-SHZ+.06;sp(B(2.3,1.45,.05),mPeg,S.tx,1.72,BZ);sp(B(2.4,.06,.08),WM.walnut,S.tx,1.0,BZ+.03);sign(SST,'SAFETY FIRST',S.tx,2.68,BZ+.04,0,1.4,{bg:'#f2b81b',fg:'#1d2024'});
@@ -1694,7 +1728,7 @@ const STX=[
   const tie=dp(new THREE.TorusGeometry(.035,.012,6,12),mBasic(0xff4fa0),0,-.02,-.03,hp);tie.rotation.x=Math.PI/2;tie.visible=false;
   const disc=dp(cyl(.13,.13,.01,24),mBlade,S.tx+.75,1.2,BZ+.08);disc.rotation.x=Math.PI/2;let dspin=0;
   const lamp=dp(new THREE.CircleGeometry(.04,14),mBasic(0xff3b30),S.tx+.98,1.2,BZ+.04);
-  const pt=new THREE.Vector3(),pick=(o,from,to,k)=>{o.position.lerpVectors(from,to,ease(k));o.position.y+=Math.sin(k*Math.PI)*.25};
+  const pt=new THREE.Vector3(),_pv=new THREE.Vector3(),samS={x:S.tx,z:S.tz+.15,yaw:0,waveT:0,cd:0},pick=(o,from,to,k)=>{const e=EZ.io(k);o.position.lerpVectors(from,to,e);o.position.y+=Math.sin(e*Math.PI)*.28;o.rotation.z=Math.sin(e*Math.PI)*.6};
   stn({x:S.x,z:S.z,tx:S.tx,tz:S.tz,cd:2.3,ch:1.85,lh:1.55,name:'Safety First',glyph:'\u{1F97D}',hex:'#e0a800',pad:wpad(S.x,S.z,S.c),
     steps:[[2,'Welcome to the wood shop! Before we use any tools, we get ready to be safe.'],
       [2.4,'Safety glasses on! They keep sawdust and wood chips out of our eyes.'],
@@ -1711,13 +1745,23 @@ const STX=[
       pt.set(0,.13,.17);sam.head.localToWorld(pt);shop.worldToLocal(pt);pick(sGl,hold[0],pt,si<0?1:kG);sGl.rotation.y=0;
       pt.set(0,.1,0);sam.head.localToWorld(pt);shop.worldToLocal(pt);pick(sMu,hold[1],pt,si<0?1:kM);
       if(on&&si>=1&&!gearOn){gearSet(si>=1,si>=2)}if(on&&si>=2)gearOn=true;
-      sleeves.forEach(c=>{const k=si<0?1:kS;c.scale.set(1-k*.5,1-k*.7,1-k*.5);c.position.y=-.2+k*.05});
+      sleeves.forEach(c=>{const k=si<0?1:kS;c.scale.set(1-k*.25,1-k*.6,1-k*.25);c.position.y=-.2+k*.17});
       {const k=ease(si<0?1:kS);pt.set(0,.9,.16);sam.g.localToWorld(pt);shop.worldToLocal(pt);scarf.position.lerpVectors(pt,hook,k);scarf.position.y+=Math.sin(k*Math.PI)*.2;scarf.rotation.z=Math.sin(t*3)*.15*(1-k)}
       hair.forEach((h,i)=>{const k=si<0?1:kH;h.rotation.z=(i-3)*.22*(1-k)+Math.sin(t*2+i)*.04*(1-k);h.rotation.x=.35+k*.5});tie.visible=(si<0?1:kH)>.8;
       glow.forEach((f,i)=>{f.visible=on&&si===i+1;f.scale.setScalar(1+Math.sin(t*6)*.04)});
-      dspin=si===7?Math.max(0,(1-St.stT/2.6))*14:si===6?14:on&&si<7?6:0;disc.rotation.y+=dspin*dt;lamp.material.color.setHex(dspin>0?0xff3b30:0x33ff88);
-      const wave=on&&(si===0||si===8);sam.sh[1].rotation.x=wave?-2.6:-.1;sam.sh[1].rotation.z=wave?-.3+Math.sin(t*8)*.25:-.08;sam.el[1].rotation.x=wave?-.3:-.2;
-      sam.sh[0].rotation.x=on&&si>=5&&si<=7?-1.4:-.1;sam.head.rotation.y=on&&si>=5&&si<=7?-.4:Math.sin(t*.8)*.15;sam.g.position.y=Math.abs(Math.sin(t*2))*.01}})}
+      dspin=si===7?14*(1-EZ.out(St.stT/2.8)):si===6?14:on&&si<7?sm2(dspin,10,2,dt):Math.max(0,dspin-dt*4);disc.rotation.y+=dspin*dt;lamp.material.color.setHex(dspin>0?0xff3b30:0x33ff88);
+      // Sam walks out to greet, waves hello, puts the gear on with both hands, points at the rules
+      const pd=Math.hypot(robot.position.x-SX-samS.x,robot.position.z-SZ-samS.z);samS.cd-=dt;if(pd<3.6&&samS.cd<=0&&(!on||si<=0||si===8)){samS.waveT=2.4;samS.cd=10}samS.waveT-=dt;
+      const pointing=on&&si>=5&&si<=7;const tgt=on&&si>=0&&si<8?{x:S.tx+.15,z:S.tz+.55}:{x:S.tx,z:S.tz+.15};
+      const spd=botWalk(sam,samS,tgt.x,tgt.z,.45,dt,pointing?-.75:0);
+      const A=[null,null],G=[false,false];let look=_pv.set(robot.position.x,robot.position.y+.25,robot.position.z),tilt=0;
+      if(on&&si===1&&St.stT<1.7){A[0]=new THREE.Vector3(-.13,1.27,.2);A[1]=new THREE.Vector3(.13,1.27,.2);G[0]=G[1]=kG>.6}
+      else if(on&&si===2&&St.stT<1.7){A[0]=new THREE.Vector3(-.25,1.22,.02);A[1]=new THREE.Vector3(.25,1.22,.02);G[0]=G[1]=kM>.6}
+      else if(on&&si===3){const r=Math.sin(St.stT*7)*.04;A[1]=new THREE.Vector3(-.12+r,.82,.28);A[0]=new THREE.Vector3(-.3,.78,.2);G[1]=true;tilt=-.25}
+      else if(on&&si===4&&St.stT<2){A[0]=new THREE.Vector3(-.09,1.3,-.17);A[1]=new THREE.Vector3(.09,1.3,-.17);G[0]=G[1]=true;tilt=Math.sin(St.stT*4)*.12}
+      else if(pointing){const f=glow[si-1];A[1]=toBot(sam,f.position.x,f.position.y,f.position.z);look=_pv.set(f.position.x+SX,f.position.y,f.position.z+SZ)}
+      if(samS.waveT>0||(on&&si===8))A[1]='wave';
+      botTick(sam,dt,{spd,look,arms:A,grip:G,tilt})}})}
 // ======================= STATION 2: WOOD TYPES =======================
 {const S=STX[1];const g=new THREE.Group();g.position.set(-11.2,0,2.0);shop.add(g);
   for(const sz of [-.45,.45]){sp(B(.9,.06,.08),WM.pine,-11.2,.7,2+sz);for(const sx of [-1,1])for(const s2 of [-1,1]){const l=sp(B(.05,.72,.05),WM.pine,-11.2+sx*.35,.35,2+sz+s2*.12);l.rotation.x=s2*.17}}
@@ -1740,9 +1784,9 @@ const STX=[
       [4.2,'See the rings? A tree grows one new ring every year. One, two, three, four, five!'],
       [2.4,'Wood comes from trees, and we can always plant new trees!']],
     reset(){ckLit=-1;drawCk(0);tree.scale.setScalar(.01)},
-    upd(dt,St,t){const si=St.si,on=St.on;boards.forEach((b,i)=>{const f=on&&si===i+1;const k=b.userData.k=(b.userData.k||0)+((f?1:0)-(b.userData.k||0))*Math.min(1,dt*5);
-        b.position.set(b.userData.x0+(.35-b.userData.x0)*ease(k),.765+.4*ease(k),0);b.rotation.set(0,0,-.9*ease(k));
-        const tg=b.userData.tag;tg.visible=k>.3;tg.position.set(-11.2+.35,1.52+Math.sin(t*3)*.02,2.0);tg.rotation.y=Math.PI/2;tg.scale.setScalar(Math.min(1,k))});
+    upd(dt,St,t){const si=St.si,on=St.on;boards.forEach((b,i)=>{const f=on&&si===i+1,u=b.userData;spr(u,'k',f?1:0,dt,55,7);const k=Math.max(0,u.k),kc=Math.min(1,k);
+        b.position.set(u.x0+(.35-u.x0)*kc,.765+.4*k,0);b.rotation.set(0,Math.sin(t*.9+i)*.35*kc,-.9*kc);
+        const tg=u.tag;spr(u,'tk',f&&u.k>.5?1:0,dt,80,8);tg.visible=u.tk>.05;tg.position.set(-11.2+.35,1.52+Math.sin(t*3)*.02,2.0);tg.rotation.y=Math.PI/2;tg.scale.setScalar(Math.max(.01,u.tk))});
       const lit=si===6?Math.min(5,Math.floor(St.stT/.75)):si>6?5:0;if(lit!==ckLit){ckLit=lit;drawCk(lit)}{const kk=ck.userData.k=(ck.userData.k||0)+(((on&&si===6)?1:0)-(ck.userData.k||0))*Math.min(1,dt*4),e=ease(kk);ck.position.lerpVectors(CK0,CK1,e);ck.position.y+=Math.sin(e*Math.PI)*.15;ck.rotation.z=-Math.PI/2*e}
       tree.visible=si>=7;tree.scale.setScalar(Math.max(.01,ease(amt(St,7,1.6))))}})}
 // ======================= STATION 3: MEASURE TWICE =======================
@@ -1754,7 +1798,7 @@ const STX=[
   const tcase=new THREE.Group();shop.add(tcase);dp(rbox(.09,.09,.04,.02),mYel,0,0,0,tcase);dp(B(.05,.05,.042),mBlk,0,0,0,tcase);tcase.position.set(x0,TOP+.085,S.tz-.12-.06);
   const hook=dp(B(.008,.03,.025),mSteel,x0+.004,TOP+.05,S.tz-.18);
   const pencil=new THREE.Group();shop.add(pencil);dp(cyl(.006,.006,.16,6),mYel,0,.09,0,pencil);dp(new THREE.ConeGeometry(.006,.02,6),WM.pine,0,0,0,pencil).rotation.x=Math.PI;
-  const mark=dp(new THREE.PlaneGeometry(.005,.05),mBasic(0x222222),X12,TOP+.0415,S.tz-.12);mark.rotation.x=-Math.PI/2;const mark2=dp(new THREE.PlaneGeometry(.003,.2),mBasic(0x222222),X12,TOP+.0416,S.tz-.12);mark2.rotation.x=-Math.PI/2;
+  const tpS={};const mark=dp(new THREE.PlaneGeometry(.005,.05),mBasic(0x222222),X12,TOP+.0415,S.tz-.12);mark.rotation.x=-Math.PI/2;const mark2=dp(new THREE.PlaneGeometry(.003,.2),mBasic(0x222222),X12,TOP+.0416,S.tz-.12);mark2.rotation.x=-Math.PI/2;
   const sq=new THREE.Group();shop.add(sq);dp(B(.012,.015,.3),mSteel,0,0,0,sq);dp(B(.2,.03,.03),WM.walnut,-.1,0,-.15,sq);
   const ring=dp(new THREE.RingGeometry(.022,.032,20),mBasic(0xff3b30),X12,TOP+.06,S.tz-.18);ring.rotation.x=-Math.PI/2;
   stn({x:S.x,z:S.z,tx:S.tx,tz:S.tz,cd:1.05,ch:1.4,lh:.92,name:'Measure Twice',glyph:'\u{1F4CF}',hex:'#2f7df6',pad:wpad(S.x,S.z,S.c),
@@ -1767,13 +1811,16 @@ const STX=[
       [2.4,'A square helps us draw a straight line across the board.'],
       [2,'Now the board is ready to cut. Great measuring!']],
     reset(){},
-    upd(dt,St,t){const si=St.si,on=St.on;let L=.15;if(si===1)L=.15+ease(amt(St,1,1.4))*.75;else if(si>=2&&si<4)L=.9;else if(si===4){const k=St.stT;L=k<.8?.9-ease(k/.8)*.75:.15+ease(Math.min(1,(k-.8)/1.2))*.75}else if(si>=5)L=.9;if(si<0)L=.15;
-      tape.scale.x=L;tapeT.repeat.x=L/TL;tcase.position.x=x0-L-.045;
-      const showM=si>=3||si<0&&false;const mk=si===3?Math.min(1,St.stT/.8):si>3?1:0;mark.visible=mk>.5;mark2.visible=si>=6&&St.stT>.9||si>6;
+    upd(dt,St,t){const si=St.si,on=St.on;let L=.15;if(si===1)L=.15+EZ.back(amt(St,1,1.4))*.75;else if(si>=2&&si<4)L=.9;else if(si===4){const k=St.stT;L=k<.8?.9-EZ.io(k/.8)*.75:.15+EZ.back(Math.min(1,(k-.8)/1.2))*.75}else if(si>=5)L=.9;if(si<0)L=.15;
+      const vL=(L-(tpS.L===undefined?L:tpS.L))/Math.max(dt,1e-3);tpS.L=L;spr(tpS,'w',Math.max(-.25,Math.min(.25,vL*.12)),dt,160,5);
+      tape.scale.x=L;tapeT.repeat.x=L/TL;tcase.position.x=x0-L-.045;tcase.rotation.z=tpS.w*1.2;tcase.position.y=TOP+.085+Math.abs(tpS.w)*.03;tape.position.y=TOP+.042+Math.abs(tpS.w)*.01;
+      const mk=si===3?EZ.io(EZ.seg(St.stT,.65,1.4)):si>3?1:0,ZS=S.tz-.12+.025;mark.visible=mk>.01;mark.scale.y=Math.max(.01,mk);mark.position.z=ZS-.025*mk;
+      const qk=si===6?EZ.io(EZ.seg(St.stT,1.0,2.2)):si>6?1:0,ZQ=S.tz-.12+.1;mark2.visible=qk>.01;mark2.scale.y=Math.max(.01,qk);mark2.position.z=ZQ-.1*qk;
       ring.visible=on&&(si===2||si===5);ring.scale.setScalar(1+Math.sin(t*8)*.15);
-      const pk=si===3?St.stT:0;pencil.visible=on&&(si===3||si===6);if(si===3)pencil.position.set(X12,TOP+.045+Math.max(0,.15-pk*.3)+(pk>.5&&pk<.9?0:.0),S.tz-.12+(pk>.5&&pk<.9?(pk-.7)*.1:0));
-      if(si===6){const k=Math.min(1,Math.max(0,(St.stT-.9)/1));pencil.position.set(X12-.006,TOP+.045,S.tz-.22+k*.2)}pencil.rotation.z=.25;
-      const sk=amt(St,6,.9);sq.visible=si>=6;sq.position.set(X12-.012,TOP+.05,S.tz-.12-.3*(1-ease(sk)));}})}
+      pencil.visible=on&&(si===3||si===6);const T3=St.stT;
+      if(si===3){const up=T3<.5?.16*(1-EZ.out(T3/.5))+.02:T3<.65?.02*(1-EZ.seg(T3,.5,.65)):T3<1.4?0:.12*EZ.io(EZ.seg(T3,1.4,1.8));pencil.position.set(X12+(T3<.5?(1-EZ.out(T3/.5))*.15:0),TOP+.045+up,ZS-.05*mk)}
+      if(si===6){const up=T3<1.0?.08:T3<2.2?0:.1*EZ.io(EZ.seg(T3,2.2,2.6));pencil.position.set(X12-.006,TOP+.045+up,ZQ-.2*qk)}pencil.rotation.z=.25+(mk>0&&mk<1||qk>0&&qk<1?Math.sin(t*30)*.03:0);
+      const sk=amt(St,6,.9);sq.visible=si>=6;sq.position.set(X12-.012,TOP+.05,S.tz-.12-.3*(1-EZ.back(sk)));}})}
 // ======================= STATION 4: TABLE SAW =======================
 {const S=STX[3];const X=-7,Z=-3.4,TOP=.86;const blade=new THREE.Group();blade.position.set(X+.1,TOP-.04,Z);shop.add(blade);const bd=dp(cyl(.127,.127,.004,32),mBlade,0,0,0,blade);bd.rotation.z=Math.PI/2;
   const guard=new THREE.Group();guard.position.set(X+.1,TOP+.14,Z);shop.add(guard);dp(B(.08,.12,.42),mGlassT,0,0,0,guard);dp(B(.085,.015,.43),mYel,0,.065,0,guard);dp(B(.004,.2,.16),mCast,0,-.1,.22,guard);
@@ -1781,7 +1828,8 @@ const STX=[
   const bm=WM.oak,BL=.9,W1=.22,W2=.08,FX=X-.12;const unc=dp(B(1,.025,1),bm,0,0,0),sA=dp(B(1,.025,1),bm,0,0,0),sB=dp(B(1,.025,1),bm,0,0,0);
   const stick=new THREE.Group();shop.add(stick);const sh2=new THREE.Shape();sh2.moveTo(0,0);sh2.lineTo(.04,0);sh2.lineTo(.04,.02);sh2.lineTo(.3,.1);sh2.lineTo(.3,.14);sh2.lineTo(.02,.06);sh2.lineTo(0,.06);
   const stG=new THREE.ExtrudeGeometry(sh2,{depth:.018,bevelEnabled:false});stG.rotateY(-Math.PI/2);stG.translate(.009,0,0);dp(stG,mOrg,0,0,0,stick);stick.rotation.y=Math.PI;
-  const chip=shopBot(X+.62,Z-.6,-.35,0x26b5a6);botGear(chip);
+  const chip=shopBot(X+.75,Z-.6,-.25,0x26b5a6);botGear(chip);const chS={x:X+.75,z:Z-.6,yaw:-.25,waveT:0,cd:3},_pv=new THREE.Vector3();let offS={o:0};
+  const blur=dp(cyl(.13,.13,.006,32),new THREE.MeshBasicMaterial({color:0xc9cfd6,transparent:true,opacity:0,depthWrite:false}),0,0,0,blade);blur.rotation.z=Math.PI/2;
   const sw=dp(B(.06,.04,.02),mBasic(0x33ff88),X+.38,.645,Z-.475);
   let spin=0,cutK=0,lastBuzz=0;
   stn({x:S.x,z:S.z,tx:S.tx,tz:S.tz,cd:1.45,ch:1.55,lh:.9,name:'Table Saw',glyph:'\u{1FA9A}',hex:'#d8322a',pad:wpad(S.x,S.z,S.c),
@@ -1794,22 +1842,30 @@ const STX=[
       [2.2,'Zzzzz! The board is cut in two pieces.'],
       [3.2,'Switch off, and wait until the blade stops spinning all the way.'],
       [2,'Now it is safe. Good job, Chip!']],
-    reset(){cutK=0;spin=0},
-    upd(dt,St,t){const si=St.si,on=St.on;const target=si>=4&&si<=6?40:0;spin+=(target-spin)*Math.min(1,dt*(target?1.6:.55));if(si===8||si<0)spin=Math.max(0,spin-dt*30);blade.rotation.x-=spin*dt;
-      if(si===4&&St.stT<dt*1.5)tone(80,240,.8,'sawtooth',.035);sw.material.color.setHex(si>=4&&si<=6?0x33ff88:0xff3b30);
-      guard.position.y=TOP+.14+(on&&si===1?Math.abs(Math.sin(t*5))*.03:0);
-      const fk=amt(St,2,1.2);fence.position.set(FX-.025-(1-ease(si<0?1:fk))*.35,TOP+.035,Z);
-      if(si===5)cutK=Math.min(1,cutK+dt/2.8);else if(si>5)cutK=1;else if(si<5&&si>=0)cutK=0;
-      const zb=-.57+cutK*1.19,c=Math.max(0,Math.min(BL,(zb+BL/2)-(-.1))),y=TOP+.0125+.005;
-      unc.visible=BL-c>.001;unc.scale.set(W1+W2,1,Math.max(.001,BL-c));unc.position.set(FX+(W1+W2)/2,y,Z+zb-BL/2+(BL-c)/2);
-      const off=si>=7?Math.min(.06,(si===7?St.stT:3)*.04):0;sA.visible=sB.visible=c>.001;sA.scale.set(W1-.003,1,Math.max(.001,c));sA.position.set(FX+(W1-.003)/2,y,Z+zb+BL/2-c/2);
-      sB.scale.set(W2-.003,1,Math.max(.001,c));sB.position.set(FX+W1+.003+(W2-.003)/2+off,y,Z+zb+BL/2-c/2);
-      if(si===5&&cutK<1&&cutK>.0){if(t-lastBuzz>.25){lastBuzz=t;tone(330,300,.22,'sawtooth',.018)}if(Math.random()<.6)wsPuff(X+.1,TOP+.03,Z-.12,1,0,.6)}
+    reset(){cutK=0;spin=0;offS={o:0}},
+    upd(dt,St,t){const si=St.si,on=St.on;const run=si>=4&&si<=6;
+      // blade spins up with a whine and coasts down slowly after the switch goes off
+      if(run)spin=sm2(spin,42,1.5,dt);else spin=Math.max(0,spin-dt*(spin>10?7:4));blade.rotation.x-=spin*dt;blur.material.opacity=Math.min(.55,spin/42*.6);bd.material.opacity=1;
+      if(si===4&&St.stT<dt*1.5)tone(80,240,.8,'sawtooth',.035);if(si===7&&St.stT<dt*1.5)tone(240,60,2.4,'sawtooth',.02);sw.material.color.setHex(run?0x33ff88:0xff3b30);
+      guard.position.y=TOP+.14+(on&&si===1?Math.abs(Math.sin(t*5))*.03*(1-EZ.c(St.stT/2)):0);
+      const fk=amt(St,2,1.4);fence.position.set(FX-.025-(1-EZ.back(si<0?1:fk))*.35,TOP+.035,Z);
+      // the board is pushed with an ease-in/ease-out feed (it has to overcome friction to start)
+      if(si===5)cutK=EZ.io(St.stT/3.1);else if(si>5)cutK=1;else if(si<5&&si>=0)cutK=0;
+      const zb=-.57+cutK*1.19,c=Math.max(0,Math.min(BL,(zb+BL/2)-(-.1))),y=TOP+.0125+.005,jit=si===5&&cutK>0&&cutK<1?Math.sin(t*60)*.0008:0;
+      unc.visible=BL-c>.001;unc.scale.set(W1+W2,1,Math.max(.001,BL-c));unc.position.set(FX+(W1+W2)/2+jit,y,Z+zb-BL/2+(BL-c)/2);
+      const offT=si>=6&&cutK>=1?.07:0;spr(offS,'o',offT,dt,60,7);sA.visible=sB.visible=c>.001;sA.scale.set(W1-.003,1,Math.max(.001,c));sA.position.set(FX+(W1-.003)/2,y,Z+zb+BL/2-c/2);
+      sB.scale.set(W2-.003,1,Math.max(.001,c));sB.position.set(FX+W1+.003+(W2-.003)/2+offS.o,y,Z+zb+BL/2-c/2);sB.rotation.y=-offS.o*1.5;
+      if(si===5&&cutK<1&&cutK>.0){if(t-lastBuzz>.25){lastBuzz=t;tone(330,300,.22,'sawtooth',.018)}wsPuff(X+.1,TOP+.03,Z-.13,2,0,.7,.012);if(Math.random()<.4)wsPuff(X+.1,TOP+.2,Z+.2,1,0,.4,.87)}
       stick.visible=si>=5&&si<=6;stick.position.set(FX+.09,y+.012,Z+zb-BL/2-.01);
-      // Chip: side-step at step 3, push with right arm during the cut
-      {const k=si===3?ease(Math.min(1,St.stT/1.2)):si>3||si<0?1:0;chip.g.position.x=X+.3+k*.45;chip.g.position.z=Z-.75+k*.15;chip.g.rotation.y=-.35*k}
-      const reach=si>=5&&si<=6?Math.min(1,(zb+.6)/1.2):0;chip.sh[0].rotation.x=si>=5&&si<=6?-1.1-reach*.4:-.1;chip.sh[0].rotation.z=si>=5&&si<=6?.35:-.08;chip.el[0].rotation.x=si>=5&&si<=6?-.3+reach*.3:-.2;
-      chip.sh[1].rotation.x=si===4||si===7?-.9:-.1;chip.head.rotation.y=on?Math.sin(t*.6)*.1-.2:0;chip.g.position.y=Math.abs(Math.sin(t*2.3))*.008}})}
+      // Chip: stands behind the blade, side-steps away at step 3, flips the switch, then walks the board through with both hands
+      let tx=X+.12,tz=Z-.95;if(si<0||si>=3){tx=X+.75;tz=Z-.6}if(si===5||si===6){tx=X+.52;tz=Z-.85+cutK*.33}
+      const spd=botWalk(chip,chS,tx,tz,si===3?.55:.35,dt,-.25);const A=[null,null],G=[false,false];
+      if(si===4&&St.stT<1.4||si===7&&St.stT<1.4){A[1]=toBot(chip,X+.38,.68,Z-.5);G[1]=true}
+      if(si===5||si===6&&St.stT<.8){const h=stick.position;A[0]=toBot(chip,h.x,h.y+.12,h.z-.3);G[0]=true;
+        const lz=Z+zb-BL/2+.18;if(lz<Z-.3&&si===5)A[1]=toBot(chip,FX+.26,y+.03,lz);else A[1]=toBot(chip,X+.62,1.05,Z-.65);G[1]=lz<Z-.3&&si===5}
+      const wave=(si<0||!on)&&chS.waveT>0||si===8;chS.cd-=dt;const pd=Math.hypot(robot.position.x-SX-chS.x,robot.position.z-SZ-chS.z);if(pd<3.2&&chS.cd<=0&&(si<0||!on)){chS.waveT=2.2;chS.cd=12}chS.waveT-=dt;if(wave)A[1]='wave';
+      const look=si===5?_pv.set(X+.1+SX,TOP,Z+SZ):_pv.set(robot.position.x,robot.position.y+.25,robot.position.z);
+      botTick(chip,dt,{spd,look,arms:A,grip:G,fast:si===5})}})}
 // ======================= STATION 5: CNC ROUTER =======================
 {const S=STX[4];const X=7.5,Z=6.6,BT=.9;const g=new THREE.Group();g.position.set(X,0,Z);SST.add(g);
   sp(B(3.7,.75,1.9),mMach,0,.45,0,g);sp(B(3.4,.08,1.7),M('cncbed',0x8a8f96,{roughness:.5,metalness:.4}),0,.86,0,g);sp(B(3.15,.03,1.58),mMDF,0,BT+.0,0,g);
@@ -1829,7 +1885,9 @@ const cnc={};{const S=STX[4];const X=7.5,Z=6.6,BT=.9;
   const car=new THREE.Group();car.position.x=.2;gan.add(car);dp(B(.08,.36,.3),mMach,0,1.78,0,car);const zs=new THREE.Group();car.add(zs);
   dp(B(.06,.5,.2),mCast,.07,1.55,0,zs);dp(cyl(.075,.075,.32,16),mWht,.17,1.4,0,zs);dp(cyl(.05,.05,.06,12),mMach,.17,1.21,0,zs);
   const skirt=dp(cyl(.11,.12,.08,18,1,true),M('brush',0x1a1a1a,{roughness:1,side:THREE.DoubleSide}),.17,1.1,0,zs);
-  const bit=dp(cyl(.006,.006,.08,8),M('bit',0xd9a441,{metalness:.9,roughness:.3}),.17,1.05,0,zs);dp(cyl(.03,.03,.5,8),mFlex,.17,1.65,.18,zs).rotation.x=.4;
+  const bit=dp(cyl(.006,.006,.08,8),M('bit',0xd9a441,{metalness:.9,roughness:.3}),.17,1.05,0,zs);dp(B(.004,.06,.014),M('bit',0xd9a441,{metalness:.9,roughness:.3}),.007,0,0,bit);
+  const fins=new THREE.Group();fins.position.set(.17,1.59,0);zs.add(fins);for(let i=0;i<6;i++){const f=dp(B(.13,.025,.012),mMach,0,0,0,fins);f.rotation.y=i/6*Math.PI;f.position.set(Math.cos(i/6*Math.PI)*0,0,0)}dp(cyl(.03,.03,.04,10),mRed,0,.02,0,fins);
+  const blurD=dp(cyl(.075,.075,.02,24),new THREE.MeshBasicMaterial({color:0x6b7178,transparent:true,opacity:0,depthWrite:false}),.17,1.59,0,zs);dp(cyl(.03,.03,.5,8),mFlex,.17,1.65,.18,zs).rotation.x=.4;
   // the sheet + cut canvas
   const shT=cvTex(1024,512,()=>{});const sheetM=[mBirch,mBirch,new THREE.MeshStandardMaterial({map:shT,roughness:.75}),mBirch,mBirch,mBirch];
   const sheet=dp(B(2.44,.018,1.22),sheetM,X,BT+.024,Z);
@@ -1846,9 +1904,9 @@ const cnc={};{const S=STX[4];const X=7.5,Z=6.6,BT=.9;
   const DEMO=mkProg([heart(-.6,0,.018),circ(0,0,.28,32),star(.62,0,.3,.13)]);
   const at=(P,s)=>{for(const q of P.segs){if(s<=q.s0+q.len){const k=q.len?(s-q.s0)/q.len:1;return{x:q.a[0]+(q.b[0]-q.a[0])*k,z:q.a[1]+(q.b[1]-q.a[1])*k,cut:q.cut}}}const e=P.segs[P.segs.length-1];return{x:e.b[0],z:e.b[1],cut:false}};
   const S2C=(x,z)=>[(x+1.22)/2.44*1024,(z+.61)/1.22*512];
-  const drawTo=(P,s0,s1)=>{const c=shT.userData.g;c.strokeStyle='#3a2414';c.lineWidth=4;c.lineCap='round';c.lineJoin='round';c.beginPath();let any=false;
+  const drawTo=(P,s0,s1,noUp)=>{const c=shT.userData.g;c.strokeStyle='#3a2414';c.lineWidth=6;c.lineCap='round';c.lineJoin='round';c.beginPath();let any=false;
     for(const q of P.segs){if(!q.cut||q.s0+q.len<s0||q.s0>s1)continue;const a=Math.max(0,(s0-q.s0)/(q.len||1)),b=Math.min(1,(s1-q.s0)/(q.len||1));
-      c.moveTo(...S2C(q.a[0]+(q.b[0]-q.a[0])*a,q.a[1]+(q.b[1]-q.a[1])*a));c.lineTo(...S2C(q.a[0]+(q.b[0]-q.a[0])*b,q.a[1]+(q.b[1]-q.a[1])*b));any=true}if(any){c.stroke();shT.needsUpdate=true}};
+      c.moveTo(...S2C(q.a[0]+(q.b[0]-q.a[0])*a,q.a[1]+(q.b[1]-q.a[1])*a));c.lineTo(...S2C(q.a[0]+(q.b[0]-q.a[0])*b,q.a[1]+(q.b[1]-q.a[1])*b));any=true}if(any){c.stroke();if(!noUp)shT.needsUpdate=true}};
   // computer screen drawing of the dog
   let scrK=-1,scrD=null;const drawScr=(k,demo)=>{if(Math.abs(k-scrK)<.03&&demo===scrD)return;scrK=k;scrD=demo;const c=scrT.userData.g;c.fillStyle='#0b1f33';c.fillRect(0,0,256,160);c.strokeStyle='#1d3d5c';c.lineWidth=1;for(let x=0;x<256;x+=16){c.beginPath();c.moveTo(x,0);c.lineTo(x,160);c.stroke()}for(let y=0;y<160;y+=16){c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke()}
     c.strokeStyle='#6bdc5c';c.lineWidth=3;c.lineJoin='round';const pts=dogPts.map(p=>[30+p[0]*20,140-p[1]*22]);const n=Math.max(1,Math.floor(pts.length*k));c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<n;i++)c.lineTo(...pts[i]);c.stroke();
@@ -1858,26 +1916,37 @@ const cnc={};{const S=STX[4];const X=7.5,Z=6.6,BT=.9;
   const dG=new THREE.ExtrudeGeometry(dsh,{depth:.018,bevelEnabled:false});dG.rotateX(-Math.PI/2);const part=dp(dG,new THREE.MeshStandardMaterial({map:tBirch,color:lin(0xffd59a),roughness:.6,emissive:lin(0x3a2410),emissiveIntensity:.4}),X,BT+.025,Z);part.visible=false;
   // vacuum gauge light
   const vac=dp(new THREE.CircleGeometry(.04,14),mBasic(0x444444),X+2.4,.55,Z+1.349);vac.rotation.y=Math.PI;
-  // ---- loader robot arm ("Lifty") ----
-  const AB={x:10.2,z:5.0},L1=1.7,L2=1.7,SHY=1.15;dp(cyl(.32,.4,.8,18),mOrg,AB.x,.4,AB.z);col(AB.x,AB.z,.85,.85,1.0);
-  const tur=new THREE.Group();tur.position.set(AB.x,.8,AB.z);shop.add(tur);dp(cyl(.3,.3,.25,18),mOrg,0,.12,0,tur);dp(B(.4,.45,.4),mOrg,0,.35,0,tur);
+  // ---- loader robot arm ("Lifty"): base yaw, shoulder, elbow, wrist pitch + wrist yaw, vacuum-cup gripper with side clamps ----
+  const AB={x:10.2,z:5.0},L1=1.7,L2=1.7,SHY=1.15;dp(cyl(.32,.4,.8,18),mOrg,AB.x,.4,AB.z);dp(cyl(.36,.42,.06,18),mBlk,AB.x,.03,AB.z);col(AB.x,AB.z,.85,.85,1.0);
+  const tur=new THREE.Group();tur.position.set(AB.x,.8,AB.z);shop.add(tur);dp(cyl(.3,.3,.25,18),mOrg,0,.12,0,tur);dp(B(.4,.45,.4),mOrg,0,.35,0,tur);dp(cyl(.06,.06,.5,8),mFlex,-.22,.5,-.1,tur).rotation.z=.3;
   const shG=new THREE.Group();shG.position.y=SHY-.8;tur.add(shG);dp(cyl(.17,.17,.5,16),mMach,0,0,0,shG).rotation.z=Math.PI/2;const ua=cyl(.12,.1,L1,12);ua.rotateX(Math.PI/2);ua.translate(0,0,L1/2);dp(ua,mOrg,0,0,0,shG);
   const elG=new THREE.Group();elG.position.z=L1;shG.add(elG);dp(cyl(.13,.13,.36,14),mMach,0,0,0,elG).rotation.z=Math.PI/2;const fa=cyl(.09,.08,L2,12);fa.rotateX(Math.PI/2);fa.translate(0,0,L2/2);dp(fa,mOrg,0,0,0,elG);
   const wrG=new THREE.Group();wrG.position.z=L2;elG.add(wrG);dp(new THREE.SphereGeometry(.1,12,10),mMach,0,0,0,wrG);dp(cyl(.03,.03,.3,8),mSteel,0,-.15,0,wrG);
-  const eff=new THREE.Group();shop.add(eff);dp(B(1.4,.05,.06),mSteel,0,0,0,eff);dp(B(.06,.05,.7),mSteel,0,0,0,eff);for(const sx of [-.6,0,.6])for(const sz of [-.3,.3]){dp(cyl(.008,.008,.12,6),mSteel,sx,-.06,sz,eff);dp(cyl(.04,.05,.03,10),mBlk,sx,-.13,sz,eff)}
-  const face=new THREE.Group();face.position.set(0,.35,.21);tur.add(face);dp(B(.3,.18,.02),mBlk,0,0,0,face);[-1,1].forEach(sx=>dp(new THREE.CircleGeometry(.03,12),mBasic(0x5fe3ff),sx*.07,.01,.012,face));
-  const ikTo=(x,y,z)=>{const dx=x-AB.x,dz=z-AB.z,r=Math.hypot(dx,dz),h=y+.15+.3-SHY;tur.rotation.y=Math.atan2(dx,dz);const d=Math.min(L1+L2-.01,Math.max(.4,Math.hypot(r,h)));
-    const a=Math.atan2(h,r)+Math.acos(Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))),gma=Math.acos(Math.min(1,Math.max(-1,(L1*L1+L2*L2-d*d)/(2*L1*L2)))),b=-(Math.PI-gma);
-    shG.rotation.x=-a;elG.rotation.x=-b;wrG.rotation.x=a+b;wrG.updateMatrixWorld(true);const w=new THREE.Vector3(0,-.3,0);wrG.localToWorld(w);shop.worldToLocal(w);eff.position.copy(w);eff.rotation.y=0};
+  const eff=new THREE.Group();shop.add(eff);dp(cyl(.07,.07,.08,12),mMach,0,.03,0,eff);dp(B(1.4,.05,.06),mSteel,0,0,0,eff);dp(B(.06,.05,.7),mSteel,0,0,0,eff);
+  const cups=[];for(const sx of [-.6,0,.6])for(const sz of [-.3,.3]){dp(cyl(.008,.008,.12,6),mSteel,sx,-.06,sz,eff);cups.push(dp(cyl(.04,.05,.03,10),mBlk,sx,-.13,sz,eff))}
+  const clamps=[-1,1].map(sx=>{const c=new THREE.Group();c.position.set(sx*.7,0,0);eff.add(c);dp(B(.03,.2,.16),mOrg,0,-.1,0,c);dp(B(.06,.02,.16),mOrg,-sx*.02,-.2,0,c);return c});
+  const vled=dp(new THREE.SphereGeometry(.025,8,6),mBasic(0x553300),0,.08,0,eff);
+  const face=new THREE.Group();face.position.set(0,.35,.21);tur.add(face);dp(B(.3,.18,.02),mBlk,0,0,0,face);const lEyes=[-1,1].map(sx=>dp(new THREE.CircleGeometry(.03,12),mBasic(0x5fe3ff),sx*.07,.01,.012,face));
+  const J={yaw:0,a:0,b:0};let ikFirst=true;
+  const ikTo=(x,y,z,dt,rate)=>{const dx=x-AB.x,dz=z-AB.z,r=Math.hypot(dx,dz),h=y+.15+.3-SHY,d=Math.min(L1+L2-.01,Math.max(.4,Math.hypot(r,h)));
+    const a=Math.atan2(h,r)+Math.acos(Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d))),gma=Math.acos(Math.min(1,Math.max(-1,(L1*L1+L2*L2-d*d)/(2*L1*L2)))),b=-(Math.PI-gma),yaw=Math.atan2(dx,dz);
+    if(ikFirst||!rate){J.yaw=yaw;J.a=a;J.b=b;ikFirst=false}else{J.yaw+=wrapA(yaw-J.yaw)*(1-Math.exp(-rate*dt));J.a=sm2(J.a,a,rate,dt);J.b=sm2(J.b,b,rate,dt)}
+    tur.rotation.y=J.yaw;shG.rotation.x=-J.a;elG.rotation.x=-J.b;wrG.rotation.x=J.a+J.b;wrG.updateMatrixWorld(true);const w=new THREE.Vector3(0,-.3,0);wrG.localToWorld(w);shop.worldToLocal(w);eff.position.copy(w);eff.rotation.y=0};
   const CART={x:11.9,y:.27+9*.019+.01,z:6.6},BED={x:X,y:BT+.024,z:Z};
   Object.assign(cnc,{gan,car,zs,bit,sheet,part,freshSheet,DOG,DEMO,at,drawTo,drawScr,vac,ikTo,CART,BED,X,Z,BT,eff,face});
-  let prog=DEMO,ps=0,lastDraw=0,demoWait=0,mode='',onCart=false;
-  const setMode=m=>{if(mode===m)return;mode=m;ps=0;lastDraw=0;freshSheet();part.visible=false;prog=m==='demo'?DEMO:DOG;drawScr(m==='demo'?1:0,m==='demo')};
-  const place=(where)=>{onCart=where==='cart';const P=onCart?CART:BED;sheet.position.set(P.x,P.y,P.z)};
+  let prog=DEMO,mode='',onCart=false,spin=0,dirty=0;const MCt={ps:0,v:0,hold:0,lastDraw:0,wait:0};const shS={tx:0,tz:0,y:0};let effPrev=null;
+  const setMode=m=>{if(mode===m)return;mode=m;MCt.ps=0;MCt.v=0;MCt.hold=0;MCt.lastDraw=0;MCt.wait=0;freshSheet();part.visible=false;prog=m==='demo'?DEMO:DOG;drawScr(m==='demo'?1:0,m==='demo')};
+  const place=(where)=>{onCart=where==='cart';const P=onCart?CART:BED;sheet.position.set(P.x,P.y,P.z);sheet.rotation.set(0,0,0);shS.y=P.y;shS.y_v=0};
+  // motion controller: accelerates along the toolpath, slows into corners, stops to plunge/retract between cuts
+  const segAt=(P,s)=>{for(let i=0;i<P.segs.length;i++){const q=P.segs[i];if(s<q.s0+q.len||i===P.segs.length-1)return i}return P.segs.length-1};
+  function drive(P,dt,feed,rapid){if(MCt.ps>=P.L)return false;if(MCt.hold>0){MCt.hold-=dt;return true}const i=segAt(P,MCt.ps),q=P.segs[i],nq=P.segs[i+1],A=2.5;
+    const vmax=q.cut?feed:rapid;let vEnd=0;if(nq&&nq.cut===q.cut){const d1=[q.b[0]-q.a[0],q.b[1]-q.a[1]],d2=[nq.b[0]-nq.a[0],nq.b[1]-nq.a[1]],l1=Math.hypot(...d1)||1,l2=Math.hypot(...d2)||1;vEnd=vmax*Math.max(.15,(d1[0]*d2[0]+d1[1]*d2[1])/(l1*l2))}
+    const remain=q.s0+q.len-MCt.ps,allow=Math.sqrt(vEnd*vEnd+2*A*Math.max(0,remain)),tgt=Math.min(vmax,allow);MCt.v=MCt.v<tgt?Math.min(tgt,MCt.v+A*dt):tgt;
+    const np=MCt.ps+Math.max(.02,MCt.v)*dt;if(np>=q.s0+q.len&&nq&&nq.cut!==q.cut){MCt.ps=q.s0+q.len+1e-4;MCt.v=0;MCt.hold=.35}else MCt.ps=Math.min(P.L,np);return true}
   stn({x:S.x,z:S.z,tx:S.tx,tz:S.tz,cd:2.4,ch:2.35,lh:.95,name:'CNC Router',glyph:'\u{1F916}',hex:'#2fb84a',pad:wpad(S.x,S.z,S.c),
     steps:[[2.2,'This is a CNC router. A computer tells it exactly where to cut.'],
       [3,'First we draw a shape on the computer. Let’s draw a robot dog, just like you!'],
-      [3.6,'Lifty the robot arm puts a big sheet of plywood on the table.'],
+      [4.4,'Lifty the robot arm puts a big sheet of plywood on the table.'],
       [2.2,'A vacuum sucks the sheet down flat, so it can’t move. Whoosh!'],
       [3,'Stand back! The spinning bit cuts out the shape, following the lines.'],
       [3.4,'Look! It goes around the shape, just like tracing with a crayon.'],
@@ -1885,27 +1954,41 @@ const cnc={};{const S=STX[4];const X=7.5,Z=6.6,BT=.9;
       [2.2,'All done. The machine stops, and a grown-up takes out the part.'],
       [2,'A robot dog, cut out of wood! Woof woof!']],
     reset(){mode='';setMode('dog');place('cart');onCart=true},
-    upd(dt,St,t){const si=St.si,on=St.on;let sx=X+1.6,sz=0,zdown=false,run=false;
-      if(si<0&&!on){if(mode!=='demo'){setMode('demo');place('bed')}run=true;ps+=dt*.32;if(ps>DEMO.L){demoWait+=dt;ps=DEMO.L;if(demoWait>3){demoWait=0;setMode('');setMode('demo')}}}
-      else{if(mode!=='dog'){setMode('dog');place('cart')}if(si===1)drawScr(Math.min(1,St.stT/2.6),false);else if(si>1)drawScr(1,false);
-        if(si>=4&&si<=6){run=true;ps=Math.min(DOG.L,ps+dt*.5)}else if(si>6&&ps<DOG.L){drawTo(DOG,ps,DOG.L);ps=DOG.L}}
-      // arm: sheet transfer during step 2
-      const R={x:9.6,y:1.9,z:4.4};
-      if(si===2){const k=Math.min(1,St.stT/3.4);let p;if(k<.15){p=lerp3(R,{x:CART.x,y:CART.y+.4,z:CART.z},k/.15)}else if(k<.25){p=lerp3({x:CART.x,y:CART.y+.4,z:CART.z},{x:CART.x,y:CART.y,z:CART.z},(k-.15)/.1)}
-          else if(k<.4){p=lerp3({x:CART.x,y:CART.y,z:CART.z},{x:CART.x,y:1.7,z:CART.z},(k-.25)/.15)}else if(k<.7){p=lerp3({x:CART.x,y:1.7,z:CART.z},{x:BED.x+.4,y:1.7,z:BED.z},(k-.4)/.3)}
-          else if(k<.82){p=lerp3({x:BED.x+.4,y:1.7,z:BED.z},{x:BED.x,y:BED.y,z:BED.z},(k-.7)/.12)}else p=lerp3({x:BED.x,y:BED.y,z:BED.z},R,(k-.82)/.18);
-        ikTo(p.x,p.y,p.z);if(k>=.2&&k<.82){sheet.position.set(p.x,p.y,p.z);onCart=false}else if(k>=.82)place('bed')}
-      else{const idle={x:R.x+Math.sin(t*.5)*.25,y:R.y+Math.sin(t*.7)*.1,z:R.z};if(si>2&&onCart)place('bed');ikTo(idle.x,idle.y,idle.z)}
-      face.rotation.y=Math.sin(t*.9)*.2;
-      vac.material.color.setHex(si>=3||si<0?0x33ff88:0x444444);if(si===3&&St.stT<dt*1.5)tone(140,90,1.1,'sawtooth',.03);
-      if(run||si>=4){const p=at(prog,ps);sx=X+p.x;sz=p.z;zdown=p.cut&&run;if(run&&(ps-lastDraw>.06||ps>=prog.L&&lastDraw<prog.L)){drawTo(prog,lastDraw,ps);lastDraw=ps}
-        if(zdown&&Math.random()<(si>=0?.5:.2))wsPuff(sx+.0,BT+.06,Z+sz,1,0,.5)}
-      else{sx=X+1.55;sz=0}
-      const gx=sx-X-.17;gan.position.x+=(X+gx-gan.position.x)*Math.min(1,dt*14);car.position.z+=(sz-car.position.z)*Math.min(1,dt*14);
-      const zy=zdown?-.12:(run?-.06:0);zs.position.y+=(zy-zs.position.y)*Math.min(1,dt*10);bit.rotation.y+=(run?60:0)*dt;
-      if(run&&si>=0&&Math.floor(t*4)!==Math.floor((t-dt)*4))tone(520,505,.2,'sawtooth',.006);
-      // part pops up at the end
-      part.visible=si>=7;if(si>=7){const k=amt(St,7,1.4);part.position.set(X,BT+.025+ease(k)*.5+(si===8?Math.sin(t*3)*.02:0),Z-ease(k)*.25);part.rotation.set(-ease(k)*.75,si===8?Math.sin(t*1.5)*.25:0,0)}}})}
+    upd(dt,St,t){const si=St.si,on=St.on;let run=false;
+      if(si<0&&!on){if(mode!=='demo'){setMode('demo');place('bed')}run=drive(DEMO,dt,.3,.8);if(!run){MCt.wait+=dt;if(MCt.wait>3){setMode('');setMode('demo')}}}
+      else{if(mode!=='dog'){setMode('dog');place('cart')}if(si===1)drawScr(EZ.io(St.stT/2.6),false);else if(si>1)drawScr(1,false);
+        if(si>=4&&si<=6)run=drive(DOG,dt,.85,1.6);else if(si>6&&MCt.ps<DOG.L){drawTo(DOG,MCt.lastDraw,DOG.L);MCt.ps=MCt.lastDraw=DOG.L}}
+      // ---- Lifty: reach, grip (cups squash, clamps close), lift with a little sag, swing, lower, settle, release ----
+      const R={x:9.6,y:1.9,z:4.4},TOPC={x:CART.x,y:CART.y+.45,z:CART.z},UP1={x:CART.x-.2,y:1.75,z:CART.z-.1},UP2={x:BED.x+.5,y:1.75,z:BED.z-.1},TOPB={x:BED.x,y:BED.y+.3,z:BED.z};
+      let grip=0,carry=false,p;
+      if(si===2){const k=St.stT,seg=(a,b)=>EZ.io(EZ.seg(k,a,b)),L3=(A2,B2,e)=>({x:A2.x+(B2.x-A2.x)*e,y:A2.y+(B2.y-A2.y)*e,z:A2.z+(B2.z-A2.z)*e});
+        if(k<.8)p=L3(R,TOPC,seg(0,.8));else if(k<1.15)p=L3(TOPC,{x:CART.x,y:CART.y-.012,z:CART.z},seg(.8,1.15));else if(k<1.45){p={x:CART.x,y:CART.y-.012,z:CART.z};grip=EZ.seg(k,1.15,1.4)}
+        else if(k<2.0){p=L3({x:CART.x,y:CART.y,z:CART.z},UP1,seg(1.45,2.0));grip=1;carry=true}else if(k<2.9){p=L3(UP1,UP2,seg(2.0,2.9));p.y+=Math.sin(EZ.seg(k,2,2.9)*Math.PI)*.12;grip=1;carry=true}
+        else if(k<3.35){p=L3(UP2,{x:BED.x,y:BED.y,z:BED.z},seg(2.9,3.35));grip=1;carry=true}else if(k<3.65){p={x:BED.x,y:BED.y-.008*Math.sin(EZ.seg(k,3.35,3.65)*Math.PI),z:BED.z};grip=1-EZ.seg(k,3.45,3.65);carry=grip>.5}
+        else p=L3({x:BED.x,y:BED.y,z:BED.z},R,seg(3.65,4.4));
+        ikTo(p.x,p.y,p.z,dt,0);
+        if(k>=1.2&&k<1.25)tone(300,160,.25,'sine',.04);if(k>=3.5&&k<3.55)tone(160,420,.2,'sine',.04)}
+      else{const pl=robot.position,lk=Math.atan2(pl.x-SX-AB.x,pl.z-SZ-AB.z),near=Math.hypot(pl.x-SX-AB.x,pl.z-SZ-AB.z)<6;const ix=near?AB.x+Math.sin(lk)*1.4:R.x+Math.sin(t*.5)*.25,iz=near?AB.z+Math.cos(lk)*1.4:R.z;
+        if(si>2&&onCart)place('bed');ikTo(ix,R.y+Math.sin(t*.7)*.1,iz,dt,2.5)}
+      cups.forEach(c=>c.scale.y=1-grip*.45);clamps.forEach((c,i)=>c.rotation.z=(i?-1:1)*grip*.35);vled.material.color.setHex(grip>.5?0x33ff88:0x553300);
+      // the carried sheet hangs from the cups and lags/sags with the arm's acceleration, then settles on the bed
+      if(carry){const e=eff.position;if(!effPrev)effPrev={x:e.x,z:e.z,vx:0,vz:0};const vx=(e.x-effPrev.x)/Math.max(dt,1e-3),vz=(e.z-effPrev.z)/Math.max(dt,1e-3),ax=(vx-effPrev.vx)/Math.max(dt,1e-3),az=(vz-effPrev.vz)/Math.max(dt,1e-3);
+        effPrev={x:e.x,z:e.z,vx,vz};spr(shS,'tz',Math.max(-.12,Math.min(.12,ax*.012)),dt,70,6);spr(shS,'tx',Math.max(-.12,Math.min(.12,-az*.012)),dt,70,6);
+        sheet.position.set(e.x,e.y-.152,e.z);sheet.rotation.set(shS.tx,0,shS.tz);onCart=false}
+      else{effPrev=null;if(!onCart&&mode==='dog'&&si>=2){spr(shS,'tz',0,dt,120,9);spr(shS,'tx',0,dt,120,9);sheet.rotation.set(shS.tx,0,shS.tz);spr(shS,'y',BED.y,dt,160,10);sheet.position.set(BED.x,shS.y,BED.z)}}
+      if(carry)shS.y=sheet.position.y;
+      face.rotation.y=Math.sin(t*.9)*.2;const bl=(t%3.3)<.12;lEyes.forEach(e=>e.scale.y=bl?.15:1);
+      vac.material.color.setHex(si>=3||si<0?0x33ff88:0x444444);if(si===3&&St.stT<dt*1.5){tone(140,90,1.1,'sawtooth',.03);shS.y=BED.y+.012}
+      // ---- spindle, gantry and cut ----
+      const P=prog,pq=at(P,MCt.ps);const i=segAt(P,MCt.ps),q=P.segs[i];const cutting=run&&q.cut&&MCt.hold<=0,plunging=run&&MCt.hold>0&&P.segs[i+1]&&P.segs[i+1].cut;
+      const zT=!run?0:(cutting||(MCt.hold>0&&q.cut))?-.125:plunging?-.125:-.055;zs.position.y=sm2(zs.position.y,zT,MCt.hold>0?9:14,dt);
+      spin=sm2(spin,run||si===4||si===5||si===6?1:0,run?3:1.2,dt);fins.rotation.y+=spin*55*dt;bit.rotation.y+=spin*80*dt;blurD.material.opacity=spin*.55;fins.visible=spin<.7;
+      const gx=run||si>=4?X+pq.x:X+1.55,gz=run||si>=4?pq.z:0;gan.position.x=sm2(gan.position.x,gx-.37,30,dt);car.position.z=sm2(car.position.z,gz,30,dt);
+      if(run&&MCt.ps-MCt.lastDraw>.005){drawTo(P,MCt.lastDraw,MCt.ps,true);MCt.lastDraw=MCt.ps;dirty+=1}if(dirty&&(dirty>2||!run)){shT.needsUpdate=true;dirty=0}
+      if(cutting&&zs.position.y<-.1){const bx=gan.position.x+.37,bz=Z+car.position.z;wsPuff(bx,BT+.05,bz,si>=0?2:1,0,.9,BT+.035);if(Math.random()<.15)wsPuff(bx,BT+.15,bz,1,1,.1)}
+      if(spin>.5&&Math.floor(t*4)!==Math.floor((t-dt)*4))tone(520,505,.2,'sawtooth',.005*spin);
+      // part lifts straight out, tips toward you and bobs
+      part.visible=si>=7;if(si>=7){const k=amt(St,7,1.6),e=EZ.back(k);part.position.set(X,BT+.025+e*.5+(si===8?Math.sin(t*3)*.02:0),Z-EZ.io(k)*.25);part.rotation.set(-EZ.io(k)*.75,si===8?Math.sin(t*1.5)*.25:0,0)}}})}
 function lerp3(a,b,k){k=ease(Math.max(0,Math.min(1,k)));return{x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k}}
 // ======================= STATION 6: LASER CUTTER =======================
 {const S=STX[5];const X=1.4,Z=8.3;const g=new THREE.Group();g.position.set(X,0,Z);SST.add(g);
@@ -1929,7 +2012,9 @@ function lerp3(a,b,k){k=ease(Math.max(0,Math.min(1,k)));return{x:a.x+(b.x-a.x)*k
   const pM=[std(0xd9b88a,{roughness:.8}),new THREE.MeshStandardMaterial({map:lzT,roughness:.8}),std(0xd9b88a)];
   const sheetL=dp(B(.56,.006,.56),[mBirch,mBirch,new THREE.MeshStandardMaterial({map:lzT,roughness:.8}),mBirch,mBirch,mBirch],X,TOP+.013,Z);
   const coaster=dp(cyl(.25,.25,.0062,40),pM,X,TOP+.0135,Z);coaster.visible=false;
-  const ring2=new THREE.Path();let lastRow=0,lzRun=0;const W2C=(x,z)=>[(x-X+.28)/.56*256,(z-Z+.28)/.56*256];
+  const NL=34,lzL={line:0,f:0,q:0},lzS={o:0};const imgD=img.getContext('2d').getImageData(0,0,256,256).data;
+  const dark=(x,y)=>{x=x|0;for(let yy=(y|0)-3;yy<(y|0)+3;yy++)for(let xx=x-2;xx<=x+2;xx++)if(xx>=0&&xx<256&&yy>=0&&yy<256&&imgD[(yy*256+xx)*4+3]>40)return true;return false};
+  const drawSeg=(li,f0,f1)=>{const a=li%2?1-f1:f0,b=li%2?1-f0:f1,xa=Math.floor(28+a*200),w=Math.max(1,Math.ceil(28+b*200)-xa),y0=28+li*6;lzT.userData.g.drawImage(img,xa,y0,w,6,xa,y0,w,6);lzT.needsUpdate=true};
   stn({x:S.x,z:S.z,tx:S.tx,tz:S.tz,cd:1.6,ch:1.85,lh:.85,name:'Laser Cutter',glyph:'\u{2728}',hex:'#e0409a',pad:wpad(S.x,S.z,S.c),
     steps:[[2.2,'This is a laser cutter. It uses a super bright beam of light to draw and cut.'],
       [2,'We put a thin piece of wood on the bed.'],
@@ -1939,17 +2024,21 @@ function lerp3(a,b,k){k=ease(Math.max(0,Math.min(1,k)));return{x:a.x+(b.x-a.x)*k
       [2.4,'A fan pulls the smoke away, out of the shop.'],
       [3.4,'Now the laser cuts all the way through, around the circle.'],
       [2.6,'The laser is off. Now we can open the lid. Ta-da! A robot coaster!']],
-    reset(){freshLz();lastRow=0;coaster.visible=false;sheetL.visible=true},
-    upd(dt,St,t){const si=St.si,on=St.on;const open=si<0?.0:si<=1?1:si===7?ease(amt(St,7,1.2)):si===2?1-ease(amt(St,2,1.4)):0;lid.rotation.x=-open*1.15;
-      let hx=0,hz=-.3,fire=false;
-      if(si===4||(si===5)){const k=si===4?Math.min(1,St.stT/4.2):1;const row=Math.floor(k*200);if(row>lastRow){const c=lzT.userData.g;c.drawImage(img,0,28+lastRow,256,row-lastRow,0,28+lastRow,256,row-lastRow);lzT.needsUpdate=true;lastRow=row}
-        if(k<1){fire=true;hz=.28-(28+row)/256*.56;hx=Math.sin(t*28)*.22}}
-      if(si===6){const k=Math.min(1,St.stT/3.0);const q=k*6.283;hx=-Math.cos(q)*.25;hz=-Math.sin(q)*.25;fire=k<1;const c=lzT.userData.g;c.strokeStyle='#2a160a';c.lineWidth=3;c.beginPath();c.arc(128,128,114.3,0,q);c.stroke();lzT.needsUpdate=true}
-      if(si>=7){const k=amt(St,7,1.8);coaster.visible=k>.6;sheetL.visible=true;coaster.position.y=TOP+.0135+Math.max(0,(k-.6))*.5+(si>7?.2:0);coaster.rotation.set(-Math.max(0,k-.6)*1.4,Math.PI/2,0)}
-      if(si<0||si>7){coaster.visible=false}
-      gant.position.z+=(Z+hz-gant.position.z)*Math.min(1,dt*18);head.position.x+=(hx-head.position.x)*Math.min(1,dt*30);
-      beam.visible=fire;beam.scale.y=.12;dot.visible=glowD.visible=fire;dot.position.y=-.12;glowD.position.y=-.12;glowD.scale.setScalar(.8+Math.random()*.5);
-      if(fire&&Math.random()<.5){const hw=new THREE.Vector3();head.getWorldPosition(hw);shop.worldToLocal(hw);wsPuff(hw.x,TOP+.03,hw.z,1,1,.12)}
+    reset(){freshLz();lzL.line=0;lzL.f=0;lzL.q=0;coaster.visible=false;sheetL.visible=true},
+    upd(dt,St,t){const si=St.si,on=St.on;
+      // lid swings on its hinge with a soft overshoot; opens again only after the fan has cleared the smoke
+      const lidT=si<0?0:si<=1?1:si===7&&St.stT>.6?1:0;spr(lzS,'o',lidT,dt,lidT?40:55,lidT?6:10);lid.rotation.x=-Math.max(-.04,lzS.o)*1.15;
+      let cx=12,cy=12,fire=false;const c=lzT.userData.g;
+      if(si===4||si===5){const k=si===4?EZ.c(St.stT/4.2):1,lf=k*NL,li=Math.min(NL-1,Math.floor(lf)),f=k>=1?1:lf-li;
+        while(lzL.line<li){drawSeg(lzL.line,lzL.f,1);lzL.line++;lzL.f=0}if(lzL.line===li&&f>lzL.f){drawSeg(li,lzL.f,f);lzL.f=f}if(k>=1&&lzL.line===NL-1){drawSeg(NL-1,lzL.f,1);lzL.line=NL}
+        if(k<1){cx=28+(li%2?1-f:f)*200;cy=31+li*6;fire=dark(cx,cy)}}
+      if(si===6){const q=EZ.io(St.stT/3.0)*6.283;if(q>lzL.q){c.strokeStyle='#2a160a';c.lineWidth=3;c.beginPath();c.arc(128,128,114.3,lzL.q,q);c.stroke();lzT.needsUpdate=true;lzL.q=q}
+        cx=128+Math.cos(q)*114.3;cy=128+Math.sin(q)*114.3;fire=q<6.28;if(fire)wsPuff(gant.position.x+head.position.x,TOP+.012,gant.position.z,1,0,.05,TOP+.008)}
+      if(si>=7){const k=EZ.c((St.stT-1.0)/1.3);coaster.visible=k>0;coaster.position.y=TOP+.0135+EZ.back(k)*.22+(k>=1?Math.sin(t*2.5)*.01:0);coaster.rotation.set(-EZ.io(k)*1.3,Math.PI/2,0)}
+      if(si<0||si>7)coaster.visible=false;
+      const hx=-(cx/256-.5)*.56,hz=-(cy/256-.5)*.56;gant.position.z=sm2(gant.position.z,Z+hz,fire?60:10,dt);head.position.x=sm2(head.position.x,hx,fire?80:10,dt);
+      beam.visible=fire;beam.scale.y=.12;dot.visible=glowD.visible=fire;dot.position.y=-.12;glowD.position.y=-.12;glowD.scale.setScalar(.8+Math.random()*.6);glowD.material.opacity=.35+Math.random()*.3;
+      if(fire&&Math.random()<.6){const hw=new THREE.Vector3();head.getWorldPosition(hw);shop.worldToLocal(hw);wsPuff(hw.x,TOP+.03,hw.z,1,1,.12)}
       if(fire&&Math.floor(t*6)!==Math.floor((t-dt)*6))tone(1900,1700,.05,'square',.012)}})}
 // ======================= STATION 7: SANDING & FINISH =======================
 {const S=STX[6];bench(S.tx,S.tz+.05,1.8,.8);col(S.tx,S.tz+.05,1.85,.85,.92);shadowUnder(S.tx,S.tz,1.8,.8);const TOP=.9;
@@ -1957,6 +2046,7 @@ function lerp3(a,b,k){k=ease(Math.max(0,Math.min(1,k)));return{x:a.x+(b.x-a.x)*k
   const rT=cvTex(256,64,c=>{c.clearRect(0,0,256,64);for(let i=0;i<900;i++){c.fillStyle='rgba(240,225,200,'+(.2+rnd()*.5)+')';c.fillRect(rnd()*256,rnd()*64,1+rnd()*3,1+rnd()*2)}for(let i=0;i<60;i++){c.strokeStyle='rgba(90,50,30,.4)';c.beginPath();const x=rnd()*256,y=rnd()*64;c.moveTo(x,y);c.lineTo(x+rnd()*20-10,y+rnd()*20-10);c.stroke()}});
   const rough=dp(new THREE.PlaneGeometry(1.0,.22),new THREE.MeshBasicMaterial({map:rT,transparent:true,depthWrite:false,toneMapped:false}),S.tx,TOP+.0315,S.tz-.05);rough.rotation.x=-Math.PI/2;
   const wetM=new THREE.MeshStandardMaterial({color:lin(0x4a1a08),transparent:true,opacity:.0,roughness:.12,metalness:.1,depthWrite:false});const wG=new THREE.PlaneGeometry(1,.22);wG.translate(.5,0,0);const wet=dp(wG,wetM,S.tx-.5,TOP+.0318,S.tz-.05);wet.rotation.x=-Math.PI/2;
+  const streak=dp(new THREE.PlaneGeometry(.035,.22),new THREE.MeshBasicMaterial({color:0xfff6e0,transparent:true,opacity:0,depthWrite:false,toneMapped:false}),0,TOP+.0322,S.tz-.05);streak.rotation.x=-Math.PI/2;streak.visible=false;
   const blk=new THREE.Group();shop.add(blk);dp(B(.12,.05,.07),mBlu,0,.025,0,blk);const paper=dp(B(.125,.006,.075),M('sp80',0xb5562e,{roughness:1}),0,-.002,0,blk);
   const papers=[['80','#b5562e'],['120','#c9762e'],['220','#d6a24a']].map(([n,c],i)=>{const p=sp(B(.14,.004,.1),std(c,{roughness:1}),S.tx+.6,TOP+.002,S.tz-.25+i*.12);sign(SST,n,S.tx+.6,TOP+.006,S.tz-.25+i*.12,0,.1,{bg:c,fg:'#fff',fs:90}).rotation.set(-Math.PI/2,Math.PI,0,'YXZ');return p});
   const rag=dp(new THREE.SphereGeometry(.06,10,8),M('rag',0xf2f0ea,{roughness:1}),0,0,0);rag.scale.set(1.2,.5,1);
@@ -1975,11 +2065,11 @@ function lerp3(a,b,k){k=ease(Math.max(0,Math.min(1,k)));return{x:a.x+(b.x-a.x)*k
     reset(){ent.rough=1;ent.wet=0},
     upd(dt,St,t){const si=St.si,on=St.on;gear.userData.mk.visible=on&&si>=0;if(on&&si>=0)maskH.visible=false;else maskH.visible=true;
       const sanding=si===2||si===3;if(si===1||si===2)paper.material=papers[0].material;if(si>=3)paper.material=papers[2].material;
-      if(sanding){ent.rough=Math.max(si===2?.35:0,ent.rough-dt*(si===2?.22:.14));blk.position.set(S.tx+Math.sin(t*6)*.38,TOP+.032,S.tz-.05);if(Math.random()<.5)wsPuff(blk.position.x-S.tx+S.tx,TOP+.04,S.tz-.05,1,0,.25);if(Math.floor(t*3)!==Math.floor((t-dt)*3))tone(220,180,.18,'sawtooth',.01)}
-      else blk.position.set(S.tx+.35,TOP+.03,S.tz+.2);if(si<0)ent.rough=1;if(si>3)ent.rough=0;rough.material.opacity=ent.rough;rough.visible=ent.rough>.01;
+      if(sanding){ent.rough=Math.max(si===2?.35:0,ent.rough-dt*(si===2?.22:.14));blk.position.set(S.tx+Math.sin(t*5)*.38,TOP+.032+Math.abs(Math.cos(t*5))*.004,S.tz-.05+Math.sin(t*2.3)*.03);blk.rotation.set(0,Math.sin(t*2.3)*.08,-Math.cos(t*5)*.06);if(Math.random()<.5)wsPuff(blk.position.x-S.tx+S.tx,TOP+.04,S.tz-.05,1,0,.25);if(Math.floor(t*3)!==Math.floor((t-dt)*3))tone(220,180,.18,'sawtooth',.01)}
+      else{blk.position.set(S.tx+.35,TOP+.03,S.tz+.2);blk.rotation.set(0,0,0)}if(si<0)ent.rough=1;if(si>3)ent.rough=0;rough.material.opacity=ent.rough;rough.visible=ent.rough>.01;
       const rk=si===4?Math.min(1,St.stT/2):0;const fk=si===6?Math.min(1,St.stT/3.2):si>6?1:0;rag.visible=on&&(si===4||si===6);
       if(si===4)rag.position.set(S.tx-.5+rk*1.0,TOP+.05,S.tz-.05+Math.sin(t*9)*.04);if(si===6)rag.position.set(S.tx-.5+fk*1.0,TOP+.05,S.tz-.05+Math.sin(t*9)*.04);
-      wet.scale.x=Math.max(.001,fk);wetM.opacity=fk>0?.42:0;bdM.roughness=.85-fk*.6;bdM.color.setScalar(1-fk*.12);
+      wet.scale.x=Math.max(.001,fk);streak.visible=si===6&&fk<1;streak.position.x=S.tx-.5+fk;streak.material.opacity=.55+Math.sin(t*12)*.2;rag.scale.set(1.2+Math.sin(t*9)*.12,.5+Math.cos(t*7)*.08,1+Math.cos(t*9)*.1);rag.rotation.y=Math.sin(t*4)*.4;wetM.opacity=fk>0?.42:0;bdM.roughness=.85-fk*.6;bdM.color.setScalar(1-fk*.12);
       blades.rotation.z+=(si>=5||si<0?14:0)*dt;can.rotation.z=si===6?Math.sin(t*4)*.05:0}})}
 // ======================= STATION 8: BUILD A BIRDHOUSE =======================
 const bhKit={};{const S=STX[7];bench(S.tx,S.tz,1.8,.9);col(S.tx,S.tz,1.85,.95,.92);shadowUnder(S.tx,S.tz,1.8,.9);const TOP=.9;
@@ -1998,14 +2088,16 @@ const bhKit={};{const S=STX[7];bench(S.tx,S.tz,1.8,.9);col(S.tx,S.tz,1.85,.95,.9
   const P={};PZ.forEach(([n,geo,m,f,fr,s,sr])=>{const o=dp(geo,m,0,0,0,bh);P[n]={o,f,fr,s,sr}});
   const glue=new THREE.Group();shop.add(glue);dp(cyl(.025,.03,.12,12),mWht,0,.06,0,glue);dp(new THREE.ConeGeometry(.014,.05,10),mOrg,0,.145,0,glue);glue.rotation.z=2.4;
   const beads=[];for(let i=0;i<10;i++){const b=dp(new THREE.SphereGeometry(.006,6,5),M('glue',0xfff6dc,{roughness:.3}),0,0,0,bh);beads.push(b)}
-  const clamps=[];for(const sz of [-.06,.06]){const c=new THREE.Group();bh.add(c);c.position.set(0,.12,sz);dp(B(.36,.012,.02),mSteel,0,0,0,c);const a=dp(B(.03,.06,.03),mOrg,-.15,-.0,0,c),b=dp(B(.03,.06,.03),mOrg,.15,0,0,c);clamps.push({c,a,b})}
+  const clamps=[];for(const sz of [-.06,.06]){const c=new THREE.Group();bh.add(c);c.position.set(0,.12,sz);dp(B(.36,.012,.02),mSteel,0,0,0,c);const a=dp(B(.03,.06,.03),mOrg,-.15,-.0,0,c),b=dp(B(.03,.06,.03),mOrg,.15,0,0,c);const h=new THREE.Group();h.position.set(.2,0,0);c.add(h);dp(cyl(.012,.012,.07,8),mBlk,0,0,0,h).rotation.z=Math.PI/2;dp(B(.008,.04,.008),mBlk,.035,0,0,h);clamps.push({c,a,b,h})}
   const drill=new THREE.Group();shop.add(drill);dp(B(.06,.16,.05),mYel,0,0,0,drill);dp(B(.16,.06,.06),mYel,.05,.1,0,drill);dp(B(.07,.05,.07),mBlk,0,-.1,0,drill);dp(cyl(.004,.004,.05,6),mCast,.15,.1,0,drill).rotation.z=Math.PI/2;
   const screws=[[-.07,.06],[.07,.06],[-.07,.17],[.07,.17]].map(([x,y])=>{const s=dp(cyl(.008,.008,.004,10),mCast,x,y,.122,bh);s.rotation.x=Math.PI/2;return s});
   const bird=new THREE.Group();bh.add(bird);dp(new THREE.SphereGeometry(.035,14,10),mBlu,0,0,0,bird).scale.set(1,1,1.2);dp(new THREE.SphereGeometry(.025,12,8),M('chest',0xff8a3a),0,-.008,.02,bird);
-  dp(new THREE.SphereGeometry(.024,12,8),mBlu,0,.035,.03,bird);dp(new THREE.ConeGeometry(.008,.02,8),mYel,0,.033,.06,bird).rotation.x=Math.PI/2;for(const sx of [-1,1])dp(new THREE.SphereGeometry(.005,6,5),mBlk,sx*.013,.042,.048,bird);
-  dp(B(.01,.03,.05),mBlu,0,.0,-.05,bird).rotation.x=-.5;
-  const set=(n,k)=>{const p=P[n],kk=ease(Math.max(0,Math.min(1,k)));p.o.position.set(p.s[0]+(p.f[0]-p.s[0])*kk,p.s[1]+(p.f[1]-p.s[1])*kk+Math.sin(kk*Math.PI)*.12,p.s[2]+(p.f[2]-p.s[2])*kk);
-    p.o.rotation.set(p.sr[0]+(p.fr[0]-p.sr[0])*kk,p.sr[1]+(p.fr[1]-p.sr[1])*kk,p.sr[2]+(p.fr[2]-p.sr[2])*kk)};
+  const bHead=new THREE.Group();bHead.position.set(0,.035,.03);bird.add(bHead);dp(new THREE.SphereGeometry(.024,12,8),mBlu,0,0,0,bHead);dp(new THREE.ConeGeometry(.008,.02,8),mYel,0,-.002,.03,bHead).rotation.x=Math.PI/2;for(const sx of [-1,1])dp(new THREE.SphereGeometry(.005,6,5),mBlk,sx*.013,.007,.018,bHead);
+  const wings=[-1,1].map(sx=>{const w=new THREE.Group();w.position.set(sx*.03,.01,-.005);bird.add(w);const m=dp(new THREE.SphereGeometry(.03,10,6),M('wing',0x1d5fc9,{roughness:.5}),sx*.02,0,-.01,w);m.scale.set(.9,.25,1.2);return w});
+  dp(B(.01,.03,.05),mBlu,0,.0,-.05,bird).rotation.x=-.5;const BD={hop:0,nx:1.2};
+  const set=(n,k)=>{const p=P[n];k=Math.max(0,Math.min(1,k));const kk=EZ.io(k),kr=EZ.back(k);p.o.position.set(p.s[0]+(p.f[0]-p.s[0])*kk,p.s[1]+(p.f[1]-p.s[1])*kk+Math.sin(kk*Math.PI)*.15,p.s[2]+(p.f[2]-p.s[2])*kk);
+    p.o.rotation.set(p.sr[0]+(p.fr[0]-p.sr[0])*kr,p.sr[1]+(p.fr[1]-p.sr[1])*kr,p.sr[2]+(p.fr[2]-p.sr[2])*kr);const sq=k>.85?Math.sin(EZ.seg(k,.85,1)*Math.PI)*.12:0;p.o.scale.set(1+sq*.5,1-sq,1+sq*.5);
+    if(k>=1&&!p.landed){p.landed=1;tone(180,120,.08,'triangle',.05)}if(k<.5)p.landed=0};
   Object.assign(bhKit,{bh,PZ});let tw=0;
   stn({x:S.x,z:S.z,tx:S.tx,tz:S.tz,cd:1.25,ch:1.6,lh:1.0,name:'Build a Birdhouse',glyph:'\u{1F426}',hex:'#ff8a1f',pad:wpad(S.x,S.z,S.c),
     steps:[[2,'Let’s build a birdhouse! Here are all the pieces we cut.'],
@@ -2022,10 +2114,13 @@ const bhKit={};{const S=STX[7];bench(S.tx,S.tz,1.8,.9);col(S.tx,S.tz,1.85,.95,.9
       set('base',0);set('sideL',A(2));set('sideR',A(2,1.6));set('front',A(3));set('back',A(3,1.6));set('roofL',A(6));set('roofR',A(6,1.6));set('perch',A(7));
       const gk=si===1?Math.min(1,St.stT/2.2):0;glue.visible=on&&si===1;if(si===1){const f=Math.min(9,gk*10);pt2.set(-.38+(f<5?-.09:.09),.13,.03+(f%5)*.045);bh.localToWorld(pt2);shop.worldToLocal(pt2);glue.position.copy(pt2)}
       beads.forEach((b,i)=>{b.visible=si>=1&&si<3&&(si>1||i/10<gk);b.position.set(-.38+(i<5?-.09:.09),.022,.12-.09+(i%5)*.045)});
-      clamps.forEach((c,i)=>{const k=A(4,.8);c.c.visible=si>=4&&si<6;const sq=.15-.02*ease(k);c.a.position.x=-sq-.0;c.b.position.x=sq;c.c.position.y=.12+(1-ease(k))*.25});
+      clamps.forEach((c,i)=>{const T4=si===4?St.stT-i*.25:si>4?9:0,kd=EZ.out(EZ.seg(T4,0,.6)),kt=EZ.back(EZ.seg(T4,.6,1.5));c.c.visible=si>=4&&si<6&&T4>0;const sq=.155-.025*kt;c.a.position.x=-sq;c.b.position.x=sq;c.c.position.y=.12+(1-kd)*.3;c.h.rotation.x=kt*12})
       const dk=si===5?Math.min(1,St.stT/2.4):si>5?1:0;drill.visible=on&&si===5;screws.forEach((s,i)=>{const sk=Math.max(0,Math.min(1,dk*4-i));s.visible=si>=5&&sk>0;s.position.z=.122+(1-sk)*.03;s.rotation.y=sk*12});
       if(si===5){const i=Math.min(3,Math.floor(dk*4)),sp2=screws[i].position;pt2.set(sp2.x,sp2.y,.122);bh.localToWorld(pt2);shop.worldToLocal(pt2);drill.position.set(pt2.x,pt2.y-.1,pt2.z-.19);drill.rotation.y=-Math.PI/2;if(Math.floor(t*5)!==Math.floor((t-dt)*5))tone(260,420,.15,'sawtooth',.02)}
-      const bk=si>=8?amt(St,8,1.2):0;bird.visible=si>=8;bird.position.set(0,.105+Math.abs(Math.sin(t*5))*.01*(bk>=1?1:0)+(1-ease(bk))*.3,.175+(1-ease(bk))*.2);bird.rotation.y=Math.sin(t*2)*.3;
+      const bk=si>=8?EZ.c(St.stT/1.4):0;bird.visible=si>=8;let flap=0,hy=0;
+      if(bk<1){const e=EZ.out(bk);bird.position.set(Math.sin(bk*5)*.04*(1-e),.105+(1-e)*.32,.175+(1-e)*.3);flap=1;bird.rotation.x=-(1-e)*.4}
+      else{BD.nx-=dt;if(BD.nx<0){BD.hop=.32;BD.nx=1+Math.random()*1.4}if(BD.hop>0){BD.hop-=dt;hy=Math.sin((1-BD.hop/.32)*Math.PI)*.025;flap=.5}bird.position.set(0,.105+hy,.175);bird.rotation.x=0}
+      wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*(flap?Math.sin(t*(flap>.6?38:26))*.9*flap+.3*flap:Math.sin(t*1.5)*.03));bHead.rotation.z=Math.sin(t*1.7)*.35;bHead.rotation.y=Math.sin(t*.9)*.4;bird.rotation.y=Math.sin(t*.6)*.25;
       if(si===8&&St.stT>1&&!tw){tw=1;tone(2600,3300,.08,'sine',.08);tone(2900,3600,.08,'sine',.08,.14)}if(si!==8)tw=0}})}
 // ======================= finale: project shelf =======================
 const SHELF={x:-6.2,z:-SHZ+.25};{const g=new THREE.Group();g.position.set(SHELF.x,0,SHELF.z);SST.add(g);for(const yy of [.5,1.05,1.6])sp(B(1.6,.04,.38),WM.walnut,0,yy,0,g);for(const sx of [-1,1])sp(B(.04,1.7,.38),WM.walnut,sx*.8,.85,0,g);
@@ -2045,25 +2140,55 @@ const shelfItems={};{const add=(k,o,x,y)=>{o.position.set(SHELF.x+x,y,SHELF.z+.0
     const st=new THREE.Shape();for(let i=0;i<10;i++){const q=i/10*6.283-Math.PI/2,r=i%2?.04:.09;i?st.lineTo(Math.cos(q)*r,Math.sin(q)*r):st.moveTo(Math.cos(q)*r,Math.sin(q)*r)}
     const s=dp(new THREE.ExtrudeGeometry(st,{depth:.02,bevelEnabled:false}),mGold,0,.42,0,g);g.userData.star=s}),.3,1.62)}
 // ======================= ambient robots =======================
-// Toter: cart robot carrying boards around the floor loop
-const toter=new THREE.Group();shop.add(toter);{dp(rbox(.55,.16,.8,.05),mMach,0,.14,0,toter);dp(B(.57,.05,.82),mYel,0,.08,0,toter);for(const sx of [-1,1])for(const sz of [-1,1])dp(cyl(.06,.06,.05,12),mBlk,sx*.27,.06,sz*.28,toter).rotation.z=Math.PI/2;
-  dp(B(.3,.14,.02),mBlk,0,.16,.405,toter);[-1,1].forEach(sx=>dp(new THREE.CircleGeometry(.025,12),mBasic(0x5fe3ff),sx*.07,.17,.416,toter));
-  for(const [k,y] of [['oak',.25],['walnut',.28],['maple',.31]])dp(B(.16,.025,1.1),WM[k],(k==='walnut'?.0:k==='oak'?-.1:.1),y,0,toter);toter.userData.beacon=dp(cyl(.04,.04,.06,10),mBasic(0xffa21a),.2,.3,-.3,toter)}
-const TP=[[-5.2,-4.4],[-5.2,3.6],[-0.4,3.6],[-0.4,-4.4]];let tS=0,tYaw=0,tWait=0,tBeep=0;const tLen=TP.map((p,i)=>{const q=TP[(i+1)%4];return Math.hypot(q[0]-p[0],q[1]-p[1])}),tTot=tLen.reduce((a,b)=>a+b,0);
-const tAt=s=>{s=((s%tTot)+tTot)%tTot;for(let i=0;i<4;i++){if(s<=tLen[i]){const p=TP[i],q=TP[(i+1)%4],k=s/tLen[i];return[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k]}s-=tLen[i]}return TP[0]};
-// Dusty: round sweeper robot
-const dusty=new THREE.Group();shop.add(dusty);{dp(cyl(.3,.32,.12,24),mWht,0,.08,0,dusty);dp(cyl(.31,.31,.03,24),mTeal,0,.1,0,dusty);dp(cyl(.12,.12,.04,16),mTeal,0,.16,0,dusty);dp(B(.18,.08,.02),mBlk,0,.12,.31,dusty);
-  [-1,1].forEach(sx=>dp(new THREE.CircleGeometry(.018,10),mBasic(0x5fe3ff),sx*.04,.125,.322,dusty));dusty.userData.br=[-1,1].map(sx=>{const b=new THREE.Group();b.position.set(sx*.22,.03,.2);dusty.add(b);for(let i=0;i<4;i++){const s=dp(B(.15,.006,.012),mBlk,0,0,0,b);s.rotation.y=i*.785}return b})}
-// ---- particles (sawdust, chips, laser smoke): one Points draw call ----
-const PN=220,pPos=new Float32Array(PN*3).fill(-50),pCol=new Float32Array(PN*3),PV=[];for(let i=0;i<PN;i++)PV.push({l:0,vx:0,vy:0,vz:0});let pI=0;
-const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+// Toter: cart robot that follows a rounded loop, speeds up/brakes, leans into turns and spins its wheels
+const toter=new THREE.Group();shop.add(toter);const tBody=new THREE.Group();toter.add(tBody);const tWheels=[];
+{dp(rbox(.55,.16,.8,.05),mMach,0,.14,0,tBody);dp(B(.57,.05,.82),mYel,0,.08,0,tBody);
+  for(const sx of [-1,1])for(const sz of [-1,1]){const w=new THREE.Group();w.position.set(sx*.27,.06,sz*.28);toter.add(w);dp(cyl(.06,.06,.05,14),mBlk,0,0,0,w).rotation.z=Math.PI/2;dp(B(.052,.09,.018),mYel,0,0,0,w);tWheels.push(w)}
+  dp(B(.3,.14,.02),mBlk,0,.16,.405,tBody);toter.userData.eyes=[-1,1].map(sx=>dp(new THREE.CircleGeometry(.025,12),mBasic(0x5fe3ff),sx*.07,.17,.416,tBody));
+  for(const [k,y] of [['oak',.25],['walnut',.28],['maple',.31]])dp(B(.16,.025,1.1),WM[k],(k==='walnut'?.0:k==='oak'?-.1:.1),y,0,tBody);toter.userData.beacon=dp(cyl(.04,.04,.06,10),mBasic(0xffa21a),.2,.3,-.3,tBody)}
+const tCorner=(x,z,dx1,dz1,dx2,dz2)=>[[x+dx1*.9,z+dz1*.9],[x+dx2*.9,z+dz2*.9]];
+const TPTS=[].concat(tCorner(-5.2,-4.4,1,0,0,1),tCorner(-5.2,3.6,0,-1,1,0),tCorner(-.4,3.6,-1,0,0,-1),tCorner(-.4,-4.4,0,1,-1,0));
+const tCurve=new THREE.CatmullRomCurve3(TPTS.map(([x,z])=>new THREE.Vector3(x,0,z)),true,'centripetal');const tL=tCurve.getLength();
+const TT={s:0,v:0,yaw:0,beep:0,acc:0,lean:0,pitch:0};const _tp=new THREE.Vector3(),_tt=new THREE.Vector3(),_tt2=new THREE.Vector3();
+function toterStep(dt,tt){const P=robot.position,lx=P.x-SX,lz=P.z-SZ;const u=((TT.s%tL)+tL)%tL/tL;tCurve.getPointAt(u,_tp);tCurve.getTangentAt(u,_tt);tCurve.getTangentAt(((TT.s+.7)%tL)/tL,_tt2);
+  const turn=Math.acos(Math.max(-1,Math.min(1,_tt.dot(_tt2))));const ahead=Math.hypot(lx-(_tp.x+_tt.x*.75),lz-(_tp.z+_tt.z*.75))<.8;
+  const vT=ahead?0:.6*(1-Math.min(.6,turn*1.2));const a0=TT.v;TT.v=TT.v<vT?Math.min(vT,TT.v+.6*dt):Math.max(vT,TT.v-1.6*dt);const acc=(TT.v-a0)/Math.max(dt,1e-3);TT.s+=TT.v*dt;
+  if(ahead&&tt-TT.beep>1.6){TT.beep=tt;tone(990,990,.08,'square',.03);tone(990,990,.08,'square',.03,.14)}
+  const hd=Math.atan2(_tt.x,_tt.z),dy=wrapA(hd-TT.yaw);TT.yaw+=dy*(1-Math.exp(-8*dt));const yr=dy*8;
+  toter.position.set(_tp.x,0,_tp.z);toter.rotation.y=TT.yaw;TT.lean=sm2(TT.lean,Math.max(-.12,Math.min(.12,-yr*TT.v*.09)),6,dt);spr(TT,'pitch',Math.max(-.08,Math.min(.08,-acc*.05)),dt,80,7);
+  tBody.rotation.set(TT.pitch,0,TT.lean);tBody.position.y=Math.sin(TT.s*24)*.003*Math.min(1,TT.v*2);tWheels.forEach(w=>w.rotation.x+=TT.v*dt/.06);
+  const bc=ahead?(Math.sin(tt*16)>0?0xff5a2a:0x331100):TT.v>.05?(Math.sin(tt*7)>0?0xffa21a:0x553300):0x553300;toter.userData.beacon.material.color.setHex(bc);
+  toter.userData.eyes.forEach(e=>{e.scale.y=(tt%2.7)<.12?.15:1;e.position.x=Math.sign(e.position.x)*.07+Math.max(-.02,Math.min(.02,dy*.1))})}
+// Dusty: round sweeper; drives straight, bumps into the edge of its zone (or into you), backs up, turns and goes again
+const dusty=new THREE.Group();shop.add(dusty);const dBody=new THREE.Group();dusty.add(dBody);
+{dp(cyl(.3,.32,.12,24),mWht,0,.08,0,dBody);dp(cyl(.31,.31,.03,24),mTeal,0,.1,0,dBody);dp(cyl(.12,.12,.04,16),mTeal,0,.16,0,dBody);dp(B(.18,.08,.02),mBlk,0,.12,.31,dBody);
+  dusty.userData.eyes=[-1,1].map(sx=>dp(new THREE.CircleGeometry(.018,10),mBasic(0x5fe3ff),sx*.04,.125,.322,dBody));dusty.userData.br=[-1,1].map(sx=>{const b=new THREE.Group();b.position.set(sx*.22,.03,.2);dusty.add(b);for(let i=0;i<4;i++){const s=dp(B(.15,.006,.012),mBlk,0,0,0,b);s.rotation.y=i*.785}return b})}
+const DS={x:7.2,z:-2.2,h:1.2,st:'go',t:0,v:0,turnTo:0,wob:0,wobv:0};
+function dustyStep(dt,tt){const P=robot.position,lx=P.x-SX,lz=P.z-SZ;DS.t+=dt;const fx=Math.sin(DS.h),fz=Math.cos(DS.h);
+  if(DS.st==='go'){DS.v=sm2(DS.v,.32,3,dt);const nx=DS.x+fx*DS.v*dt,nz=DS.z+fz*DS.v*dt,hit=nx<5.1||nx>9.5||nz<-3.9||nz>-.6||Math.hypot(nx+fx*.25-lx,nz+fz*.25-lz)<.75;
+    if(hit){DS.st='bump';DS.t=0;DS.wobv=3;tone(420,300,.08,'sine',.03)}else{DS.x=nx;DS.z=nz}}
+  else if(DS.st==='bump'){DS.v=-.18*(1-EZ.c(DS.t/.5));DS.x+=fx*DS.v*dt;DS.z+=fz*DS.v*dt;if(DS.t>.5){DS.st='turn';DS.t=0;DS.turnTo=DS.h+(Math.random()<.5?-1:1)*(1.3+Math.random()*1.4)}}
+  else{DS.v=0;DS.h+=wrapA(DS.turnTo-DS.h)*(1-Math.exp(-4*dt));if(Math.abs(wrapA(DS.turnTo-DS.h))<.05){DS.st='go';DS.t=0}}
+  spr(DS,'wob',0,dt,140,6);dusty.position.set(DS.x,0,DS.z);dusty.rotation.y=DS.h;dBody.rotation.set(DS.wob*.08+Math.sin(tt*9)*.008,0,Math.sin(tt*7)*.01);
+  dusty.userData.br.forEach((b,i)=>b.rotation.y+=(i?-1:1)*(DS.st==='turn'?10:20)*dt);dusty.userData.eyes.forEach(e=>e.scale.y=DS.st==='bump'?.3:(tt%3.1)<.1?.15:1);
+  if(DS.st==='go'&&Math.random()<.08)wsPuff(DS.x+fx*.3+(Math.random()-.5)*.3,.03,DS.z+fz*.3,1,0,.15,.01)}
+// ---- particles (sawdust/chips that settle, laser smoke that drifts to the vent, confetti): one Points draw call ----
 const dotT=cvTex(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.6,'rgba(255,255,255,.7)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32)});
-const pts3=new THREE.Points(pGeo,new THREE.PointsMaterial({size:.035,map:dotT,vertexColors:true,transparent:true,depthWrite:false}));pts3.frustumCulled=false;shop.add(pts3);
-const cDust=lin(0xd9b27a),cSmoke=lin(0x9a9a9a);
-wsPuff=function(x,y,z,n,kind,spd){for(let k=0;k<n;k++){const i=pI++%PN,v=PV[i];v.l=kind?1.6:1.0;const a=Math.random()*6.283;v.vx=Math.cos(a)*spd*(kind?.15:1)*Math.random();v.vz=Math.sin(a)*spd*(kind?.15:1)*Math.random();v.vy=kind?.25:spd*.8*Math.random();v.k=kind;
-  pPos[i*3]=x;pPos[i*3+1]=y;pPos[i*3+2]=z;const c=kind?cSmoke:cDust;pCol[i*3]=c.r;pCol[i*3+1]=c.g;pCol[i*3+2]=c.b}};
-function partStep(dt){let any=false;for(let i=0;i<PN;i++){const v=PV[i];if(v.l<=0)continue;any=true;v.l-=dt;if(v.k){v.vz+=dt*.25}else{v.vy-=dt*2.5}pPos[i*3]+=v.vx*dt;pPos[i*3+1]=Math.max(.01,pPos[i*3+1]+v.vy*dt);pPos[i*3+2]+=v.vz*dt;if(v.l<=0)pPos[i*3+1]=-50}
-  if(any)pGeo.attributes.position.needsUpdate=true,pGeo.attributes.color.needsUpdate=true}
+const sqT=cvTex(16,16,g=>{g.fillStyle='#fff';g.fillRect(2,4,12,8)});
+function pPool(N,size,map){const pos=new Float32Array(N*3).fill(-50),colr=new Float32Array(N*3),V=[];for(let i=0;i<N;i++)V.push({l:0,vx:0,vy:0,vz:0,fy:.01,k:0});
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(colr,3));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size,map,vertexColors:true,transparent:true,depthWrite:false,alphaTest:.05}));pts.frustumCulled=false;shop.add(pts);return{pos,colr,V,geo,N,i:0}}
+const PP=[pPool(380,.035,dotT),pPool(220,.075,sqT)];
+const cDust=lin(0xd9b27a),cSmoke=lin(0x9a9a9a),CONF=[0xff3b30,0xffd23f,0x33c759,0x2f7df6,0xff5ab0,0xffffff].map(c=>lin(c));
+wsPuff=function(x,y,z,n,kind,spd,fy){const Q=PP[kind===2?1:0];for(let k=0;k<n;k++){const i=Q.i++%Q.N,v=Q.V[i];v.k=kind;v.fy=fy===undefined?.01:fy;const a=Math.random()*6.283,r=Math.random();
+  if(kind===2){v.l=2.6+Math.random();v.vx=Math.cos(a)*spd*r;v.vz=Math.sin(a)*spd*r;v.vy=spd*(1+Math.random());v.ph=Math.random()*6}
+  else if(kind===1){v.l=1.8;v.vx=Math.cos(a)*.04;v.vz=Math.sin(a)*.04;v.vy=.18+Math.random()*.1;v.ph=Math.random()*6}
+  else{v.l=1.2+Math.random()*.8;v.vx=Math.cos(a)*spd*r;v.vz=Math.sin(a)*spd*r;v.vy=spd*.9*Math.random()}
+  Q.pos[i*3]=x;Q.pos[i*3+1]=y;Q.pos[i*3+2]=z;const c=kind===2?CONF[(Math.random()*6)|0]:kind?cSmoke:cDust;Q.colr[i*3]=c.r;Q.colr[i*3+1]=c.g;Q.colr[i*3+2]=c.b}};
+function partStep(dt){for(const Q of PP){let any=false;const P=Q.pos;for(let i=0;i<Q.N;i++){const v=Q.V[i];if(v.l<=0)continue;any=true;v.l-=dt;
+    if(v.k===1){v.vz+=dt*.3;v.vx+=Math.sin(v.l*5+v.ph)*dt*.15;v.vy*=1-dt*.3}else if(v.k===2){v.vy-=dt*2.2;v.vx*=1-dt*1.5;v.vz*=1-dt*1.5;v.vx+=Math.sin(v.l*9+v.ph)*dt*.6;if(v.vy<-.7)v.vy=-.7}else v.vy-=dt*3.2;
+    let y=P[i*3+1]+v.vy*dt;if(y<=v.fy){y=v.fy;v.vx=v.vz=v.vy=0}P[i*3]+=v.vx*dt;P[i*3+1]=y;P[i*3+2]+=v.vz*dt;if(v.l<=0)P[i*3+1]=-50}
+  if(any){Q.geo.attributes.position.needsUpdate=true;Q.geo.attributes.color.needsUpdate=true}}}
 // ---- exit door (roll-up) inside ----
 shopExitFrame=rollDoor(shop,0,0,-SHZ+.12,0,2.8,2.9,'EXIT');
 // ---- bake statics ----
@@ -2075,22 +2200,25 @@ atDraw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atDra
     const mm=new THREE.Mesh(G,m);mm.matrixAutoUpdate=false;shop.add(mm)})}
 shop.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.isMeshStandardMaterial&&!m.userData.envSet){m.userData.envSet=1;m.envMapIntensity=.45}})}});
 // ======================= per-frame ambient animation =======================
-let wsAmb=0;
+const _gT={gl:-9,mu:-9,mk:-9},_gV={gl:false,mu:false,mk:false},fin={};let trK=0,trSpin=0,psCyc=0;
 wsStep=function(dt){const tt=t;partStep(dt);if(stnActive&&stnActive.on&&WSTN.includes(stnActive)&&stnActive!==WSTN[0]&&!gearOn){gearOn=true;gearSet(true,true)}
-  // toter
-  const P=robot.position,lx=P.x-SX,lz=P.z-SZ;const [ax,az]=tAt(tS),[bx,bz]=tAt(tS+.6),hd=Math.atan2(bx-ax,bz-az);const ahead=Math.hypot(lx-(ax+Math.sin(hd)*.7),lz-(az+Math.cos(hd)*.7))<.75;
-  if(ahead){tWait+=dt;if(tt-tBeep>1.6){tBeep=tt;tone(990,990,.08,'square',.03);tone(990,990,.08,'square',.03,.14)}}else{tWait=0;tS+=dt*.55}
-  tYaw+=wrapA(hd-tYaw)*Math.min(1,dt*4);toter.position.set(ax,0,az);toter.rotation.y=tYaw;toter.userData.beacon.material.color.setHex(Math.sin(tt*8)>0?0xffa21a:0x553300);
-  // dusty sweeper: slow ellipse
-  const q=tt*.22,dx=7.2+Math.cos(q)*1.9,dz=-2.2+Math.sin(q)*1.3,dh=Math.atan2(-Math.sin(q)*1.9,Math.cos(q)*1.3);dusty.position.set(dx,0,dz);dusty.rotation.y=dh;dusty.userData.br.forEach((b,i)=>b.rotation.y+=(i?-1:1)*18*dt);
-  // panel saw carriage, edgebander + wide belt panels
-  psCar.position.y=1.0+Math.sin(tt*.35)*.85;ebPanel.position.z=-.1+((tt*.25)%1)*4.0;ebRoll.rotation.y+=dt*2;wbPanel.position.z=-3.2+((tt*.18)%1)*2.4;
-  // finale: shelf items appear as lessons finish
-  WSTN.forEach(st=>{if(st.si>=st.steps.length&&!wsDone[st.name]){wsDone[st.name]=1;const it=shelfItems[st.name];if(it)it.visible=true;
-      if(Object.keys(wsDone).length===WSTN.length&&!wsParty){wsParty=1;setTimeout(()=>{if(!insideLab||room!=='shop')return;speak('You finished every lesson in the wood shop! You are a super woodworker! Look at all the things we made!');showCard({kind:'letter',glyph:'\u{1F3C6}',name:'Super Woodworker!',hex:'#d9a441'});cardT=3.2;ding();shelfItems.trophy.visible=true;wsPuffStars()},2400)}}});
-  if(shelfItems.trophy.visible){shelfItems.trophy.rotation.y=Math.sin(tt*.8)*.5;const s=shelfItems.trophy.userData.star;if(s)s.rotation.y+=dt*2}
-  if(wsParty===1&&shelfItems.trophy.visible&&Math.random()<.3)wsPuff(SHELF.x+.3,2.0,SHELF.z+.3,1,0,1.2)};
-function wsPuffStars(){for(let i=0;i<40;i++)wsPuff(SHELF.x+(Math.random()-.5)*1.4,1.8,SHELF.z+.4,1,0,1.6)}
+  // player's safety gear slides down onto the head when it appears
+  for(const k of ['gl','mu','mk']){const o=gear.userData[k];if(o.visible&&!_gV[k])_gT[k]=tt;_gV[k]=o.visible;const e=EZ.back(EZ.c((tt-_gT[k])/.55));o.position.y=(1-e)*.22;o.scale.setScalar(.5+.5*EZ.out(EZ.c((tt-_gT[k])/.4)))}
+  toterStep(dt,tt);dustyStep(dt,tt);
+  // panel saw: slow cutting stroke down, quicker return, blade spinning only while cutting
+  psCyc=(psCyc+dt)%9;const pc=psCyc,cutting=pc<5.5;psCar.position.y=cutting?2.0-1.75*EZ.io(pc/5.5):pc<7.5?.25+1.75*EZ.io((pc-5.5)/2):2.0;psBl.rotation.x+=(cutting?30:sm2(0,0,1,dt))*dt;
+  if(cutting&&Math.random()<.4)wsPuff(12.3,psCar.position.y-.15,-6.3,1,0,.3);
+  ebPanel.position.z=-.1+((tt*.25)%1)*4.0;ebRoll.rotation.y+=dt*1.2;ebRollers.forEach(r=>r.rotation.y+=dt*6);beltT.offset.y-=dt*.45;wbPanel.position.z=-3.2+((tt*.18)%1)*2.4;
+  bags.forEach((b,i)=>{const p=1+Math.sin(tt*1.3+i)*.05+Math.max(0,Math.sin(tt*.4))*.04;b.scale.set(p,1,p)});mGlowW.color.setScalar(.95+Math.sin(tt*.9)*.03+Math.sin(tt*13.7)*.008);
+  // lesson finished: happy hop + sparkle; shelf item appears; all done: confetti + trophy spins up
+  WSTN.forEach(st=>{const done=st.si>=st.steps.length;if(done&&!fin[st.name]&&st.on){fin[st.name]=1;if(grounded&&!labSeq){vel.y=2.6;grounded=false}tone(660,990,.12,'sine',.08);tone(990,1320,.15,'sine',.07,.12);
+      wsPuff(robot.position.x-SX,robot.position.y+.4,robot.position.z-SZ,24,2,1.2)}if(!done&&st.si<0)fin[st.name]=0;
+    if(done&&!wsDone[st.name]){wsDone[st.name]=1;const it=shelfItems[st.name];if(it){it.visible=true;it.userData.t0=tt}
+      if(Object.keys(wsDone).length===WSTN.length&&!wsParty){wsParty=1;setTimeout(()=>{if(!insideLab||room!=='shop')return;speak('You finished every lesson in the wood shop! You are a super woodworker! Look at all the things we made!');showCard({kind:'letter',glyph:'\u{1F3C6}',name:'Super Woodworker!',hex:'#d9a441'});cardT=3.2;ding();shelfItems.trophy.visible=true;trK=0;trSpin=14;wsPuffStars()},2400)}}});
+  for(const k in shelfItems){const it=shelfItems[k];if(!it.visible||k==='trophy')continue;const e=EZ.back(EZ.c((tt-(it.userData.t0||-9))/.7));it.scale.setScalar(Math.max(.01,e))}
+  if(shelfItems.trophy.visible){trK=Math.min(1,trK+dt/1.4);trSpin=sm2(trSpin,1.2,1.1,dt);const tr=shelfItems.trophy;tr.scale.setScalar(Math.max(.01,EZ.back(trK)));tr.position.y=1.62+(1-EZ.out(trK))*-.3+Math.sin(tt*2)*.015;tr.rotation.y+=trSpin*dt;
+    const s=tr.userData.star;if(s)s.rotation.y+=dt*3;if(trK<1&&Math.random()<.5)wsPuff(SHELF.x+.3,1.9,SHELF.z+.3,2,2,.8)}};
+function wsPuffStars(){wsPuff(SHELF.x,2.0,SHELF.z+.4,140,2,1.6);wsPuff(robot.position.x-SX,robot.position.y+.5,robot.position.z-SZ,80,2,1.8);tone(523,784,.25,'triangle',.08);tone(659,988,.25,'triangle',.07,.15);tone(784,1175,.4,'triangle',.07,.3)}
 } // ---------------------------------------------------------------- end build
 // ---------- the warehouse on Earth (behind the start point) ----------
 {const WX=-3,WZ=-14,WW=13,WD=8,WH=5,hill=(WORLDS.find(w=>w.id==='earth')||{}).hills||0,y0=terrainH(WX,WZ,hill);const g=new THREE.Group();g.position.set(WX,y0,WZ);DECOR.earth.add(g);wsHouse=g;
