@@ -1452,7 +1452,7 @@ const sparkT={v:0};
 // The shop interior sits far away at x=6000 and reuses the Science Lab interior system (setRoom swaps the room box,
 // collision list and stations). Static parts are merged by material at the end to keep draw calls low on phones.
 const LAB_COL=LCOL,LAB_STN=STN,SCOL=[],WSTN=[];const SX=6000,SZ=0,SHX=13,SHZ=9,SCEIL=5.2;
-let wsPuff=()=>{};let room='lab',offerRoom='lab',SHOP_DOOR=null,shopExitFrame=null,wsHouse=null,gearOn=false,wsParty=0;const wsDone={};
+let wsPuff=()=>{};let room='lab',offerRoom='lab',SHOP_DOOR=null,SHOP_PORTAL=null,shopExitFrame=null,wsHouse=null,gearOn=false,wsParty=0;const wsDone={};
 function setRoom(r){room=r;if(r==='shop'){IX=SX;IZ=SZ;LHX=SHX;LHZ=SHZ;ICEIL=SCEIL;LCOL=SCOL;STN=WSTN}else{IX=3000;IZ=0;LHX=7;LHZ=5;ICEIL=3.6;LCOL=LAB_COL;STN=LAB_STN}}
 function xDoor(){return room==='shop'?{x:SX,z:SZ-SHZ+1.12,frame:shopExitFrame}:{x:3000,z:-4.1,frame:labExitFrame}}
 function outDoor(r){return r==='shop'?SHOP_DOOR:LAB_DOORS[W.id]}
@@ -2201,7 +2201,13 @@ atDraw();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(atDra
 shop.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.isMeshStandardMaterial&&!m.userData.envSet){m.userData.envSet=1;m.envMapIntensity=.45}})}});
 // ======================= per-frame ambient animation =======================
 const _gT={gl:-9,mu:-9,mk:-9},_gV={gl:false,mu:false,mk:false},fin={};let trK=0,trSpin=0,psCyc=0;
-wsStep=function(dt){const tt=t;partStep(dt);if(stnActive&&stnActive.on&&WSTN.includes(stnActive)&&stnActive!==WSTN[0]&&!gearOn){gearOn=true;gearSet(true,true)}
+const WSLBL=[];function wsLabels(){WSTN.forEach(st=>{const c=document.createElement('canvas');c.width=512;c.height=150;const g=c.getContext('2d');
+  g.fillStyle=st.hex||'#ffa53a';g.beginPath();g.moveTo(40,8);g.arcTo(504,8,504,108,36);g.arcTo(504,108,8,108,36);g.arcTo(8,108,8,8,36);g.arcTo(8,8,504,8,36);g.fill();
+  g.beginPath();g.moveTo(226,106);g.lineTo(286,106);g.lineTo(256,146);g.fill();g.lineWidth=7;g.strokeStyle='#ffffff';g.beginPath();g.moveTo(40,8);g.arcTo(504,8,504,108,36);g.arcTo(504,108,8,108,36);g.arcTo(8,108,8,8,36);g.arcTo(8,8,504,8,36);g.stroke();
+  g.fillStyle='#ffffff';g.font='bold 52px "Baloo 2","Chakra Petch",sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=6;g.fillText((st.glyph?st.glyph+' ':'')+st.name,256,60);
+  const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,toneMapped:false,fog:false,depthTest:false,transparent:true}));
+  sp.scale.set(2.5,.73,1);sp.renderOrder=5;sp.position.set(st.x,2.05,st.z);shop.add(sp);WSLBL.push({sp,st,ph:Math.random()*6})})}
+wsStep=function(dt){const tt=t;partStep(dt);if(!WSLBL.length)wsLabels();WSLBL.forEach(L=>{L.sp.visible=!L.st.on;L.sp.position.y=2.05+Math.sin(tt*2.2+L.ph)*.09});if(stnActive&&stnActive.on&&WSTN.includes(stnActive)&&stnActive!==WSTN[0]&&!gearOn){gearOn=true;gearSet(true,true)}
   // player's safety gear slides down onto the head when it appears
   for(const k of ['gl','mu','mk']){const o=gear.userData[k];if(o.visible&&!_gV[k])_gT[k]=tt;_gV[k]=o.visible;const e=EZ.back(EZ.c((tt-_gT[k])/.55));o.position.y=(1-e)*.22;o.scale.setScalar(.5+.5*EZ.out(EZ.c((tt-_gT[k])/.4)))}
   toterStep(dt,tt);dustyStep(dt,tt);
@@ -2233,6 +2239,10 @@ function wsPuffStars(){wsPuff(SHELF.x,2.0,SHELF.z+.4,140,2,1.6);wsPuff(robot.pos
   const mWin=new THREE.MeshBasicMaterial({color:0xffd9a0,toneMapped:false});for(const x of [-5,-2.6,2.6,5])put(g,B(1.6,.7,.05),mWin,x,4.0,WD/2+.01);for(const z of [-2,1.5])for(const sx of [-1,1])put(g,B(.05,.7,1.6),mWin,sx*(WW/2+.01),4.0,z);
   // the roll-up door + sign
   SHOP_DOOR={x:WX,z:WZ+WD/2+1.3};SHOP_DOOR.frame=rollDoor(g,0,0,WD/2+.02,0,2.8,2.7,'WOOD SHOP');
+  /* a window into the real shop: the opening shows the inside, seen from where you stand */
+  SHOP_PORTAL={rt:new THREE.WebGLRenderTarget(4,4),cam:new THREE.PerspectiveCamera(),M:new THREE.Matrix4(),clip:[new THREE.Plane(new THREE.Vector3(0,0,1),0)]};SHOP_PORTAL.rt.texture.encoding=THREE.sRGBEncoding;
+  SHOP_PORTAL.mesh=put(SHOP_DOOR.frame,new THREE.PlaneGeometry(2.86,2.72),new THREE.ShaderMaterial({uniforms:{map:{value:SHOP_PORTAL.rt.texture},res:{value:new THREE.Vector2(1,1)}},toneMapped:false,fog:false,
+    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',fragmentShader:'uniform sampler2D map;uniform vec2 res;void main(){gl_FragColor=texture2D(map,gl_FragCoord.xy/res);}'}),0,1.36,.006);SHOP_PORTAL.mesh.visible=false;
   const sT=document.createElement('canvas');sT.width=512;sT.height=128;{const c=sT.getContext('2d');c.fillStyle='#8a5a30';c.fillRect(0,0,512,128);for(let i=0;i<40;i++){c.strokeStyle='rgba(60,30,10,.35)';c.lineWidth=1+Math.random()*2;c.beginPath();const y=Math.random()*128;c.moveTo(0,y);c.bezierCurveTo(170,y+8,340,y-8,512,y);c.stroke()}
     c.strokeStyle='#f2c27a';c.lineWidth=8;c.strokeRect(6,6,500,116);c.fillStyle='#ffe9b8';c.font='bold 76px "Chakra Petch",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('WOOD SHOP',256,68)}
   const stx=new THREE.CanvasTexture(sT);stx.encoding=THREE.sRGBEncoding;const sb=put(g,B(4.2,1.05,.1),[std(0x5e3c27),std(0x5e3c27),std(0x5e3c27),std(0x5e3c27),new THREE.MeshStandardMaterial({map:stx,roughness:.7}),std(0x5e3c27)],0,WH-.95+.35,WD/2+.12);
@@ -2328,6 +2338,11 @@ function tapGo(px,py){if(labSeq)return;
   const objs=tokens.filter(k=>!k.got).map(k=>k.spr),hit=ray.intersectObjects(objs,true)[0];let tx,tz;
   if(hit){let o=hit.object;while(o.parent&&!objs.includes(o))o=o.parent;tx=o.position.x;tz=o.position.z}
   else{const o=ray.ray.origin,d=ray.ray.direction;let ok=false;for(let s2=.5;s2<150;s2+=.3){const x=o.x+d.x*s2,y=o.y+d.y*s2,z=o.z+d.z*s2;if(y<=surfaceAt(x,z)){tx=x;tz=z;ok=true;break}}if(!ok)return}
+  if(insideLab&&!opsOn){/* tapped near a lesson (its machine, table, sign or floating label): walk onto its glowing circle */
+    let ax=tx,az=tz;try{const rh=ray.intersectObject(room==='shop'?shop:lab,true).find(h=>h.distance<40);if(rh){ax=rh.point.x;az=rh.point.z}}catch(_){}
+    let best=null,bd=1e9;for(const st of STN){if(!st.pad)continue;const d1=Math.min(Math.hypot(ax-IX-st.x,az-IZ-st.z),Math.hypot(tx-IX-st.x,tz-IZ-st.z)),d2=st.tx!==undefined?Math.min(Math.hypot(ax-IX-st.tx,az-IZ-st.tz),Math.hypot(tx-IX-st.tx,tz-IZ-st.tz))-.8:1e9,d=Math.min(d1,d2);if(d<bd){bd=d;best=st}}
+    if(best&&bd<1.6){tx=IX+best.x;tz=IZ+best.z;if(best.on&&Math.hypot(robot.position.x-tx,robot.position.z-tz)<.9){best.view=true;tone(660,990,.12,'sine',.12);return}
+      goTo={x:tx,z:tz};goBlock=0;goMark.position.set(tx,surfaceAt(tx,tz)+.07,tz);goMark.visible=true;tone(660,990,.12,'sine',.12);return}}
   if(insideLab){const p=robot.position;for(let pass=0;pass<3;pass++)for(const c of LCOL){if(c.off)continue;const cx=IX+c.x,cz=IZ+c.z,hw=c.w/2+.4,hd=c.d/2+.4;if(Math.abs(tx-cx)<hw&&Math.abs(tz-cz)<hd){
       /* tapped a table: stop on the floor at the side of the table facing the robot */
       const ex=hw-Math.abs(tx-cx),ez=hd-Math.abs(tz-cz);if(ex<ez)tx=cx+Math.sign((p.x-cx)||1)*hw;else tz=cz+Math.sign((p.z-cz)||1)*hd}}
@@ -2782,7 +2797,20 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
     $('fuelBar').className='fuel'+(onPad&&fuel<100?' fill':fuel<20?' low':'');
     $('bJet').classList.toggle('empty',fuel<1&&!grounded);
     $('status').textContent=labSeq?(labSeq.dir==='in'?'Opening the door...':'Heading outside...'):labOffer==='in'?'Tap ENTER to go inside the '+(opsOn?'habitat':offerRoom==='shop'?'Wood Shop':'Science Lab')+'!':labOffer==='out'?'Tap GO OUTSIDE to leave the '+(room==='shop'?'wood shop.':'lab.'):insideLab?(opsOn?'Habitat interior. Find the terminals and the manual override.':room==='shop'?'Wood Shop: walk onto a glowing circle to learn!':'Science Lab: walk onto a glowing circle!'):zooOffer?'Tap JUMP to say hi to the '+zooOffer.n+'!':ride?'Riding! Tap JUMP to get off.':rideOffer?(rideOffer===RIDES.wheel?'Tap JUMP to ride the Ferris wheel!':'Tap JUMP to ride the carousel!'):hop?'Tap JUMP to hop onto the rail!':grind?'Grinding! Push the stick to go faster, tap JUMP to launch off.':climb?(climb.up?'Climbing up…':'Stepping down…'):onPad&&fuel<100?'Refueling…':fuel<1&&!grounded?'Out of fuel. Thrusters offline.':W.note}
+  try{shopPortal()}catch(_){}
   renderer.render(scene,cam)}
+const _pv=new THREE.Vector3(),_pI=new THREE.Matrix4(),_pR=new THREE.Matrix4().makeRotationY(Math.PI),_pS=new THREE.Vector2();
+function shopPortal(){const P=SHOP_PORTAL;if(!P)return;const D=SHOP_DOOR,fr=D.frame,op=fr.userData.open||0;
+  const on=op>.01&&!insideLab&&W&&W.id==='earth'&&!opsOn&&shopExitFrame&&Math.hypot(cam.position.x-D.x,cam.position.z-D.z)<45;P.mesh.visible=on;if(!on)return;
+  renderer.getDrawingBufferSize(_pS);const w=Math.max(4,_pS.x*.6|0),h=Math.max(4,_pS.y*.6|0);if(P.rt.width!==w||P.rt.height!==h)P.rt.setSize(w,h);P.mesh.material.uniforms.res.value.copy(_pS);
+  cam.updateMatrixWorld();fr.updateMatrixWorld(true);shop.updateMatrixWorld(true);shopExitFrame.updateMatrixWorld(true);
+  P.M.copy(shopExitFrame.matrixWorld).multiply(_pR).multiply(_pI.copy(fr.matrixWorld).invert());
+  const vc=P.cam;vc.fov=cam.fov;vc.aspect=cam.aspect;vc.near=.05;vc.far=cam.far;vc.updateProjectionMatrix();vc.matrixAutoUpdate=false;vc.matrix.copy(P.M).multiply(cam.matrixWorld);vc.matrixWorld.copy(vc.matrix);vc.matrixWorldInverse.copy(vc.matrixWorld).invert();
+  const zc=SZ-SHZ+.35;P.clip[0].set(new THREE.Vector3(0,0,1),-zc);
+  const sv=shop.visible,hi=hemi.intensity,hc=hemi.color.getHex(),hg=hemi.groundColor.getHex(),si=sun.intensity,ex=shopExitFrame.visible,rv=robot.visible;
+  shop.visible=true;shopExitFrame.visible=false;hemi.color.setHex(0xfff3e2);hemi.groundColor.setHex(0xa89a84);hemi.intensity=1.0;sun.intensity=0;P.mesh.visible=false;
+  const cp=renderer.clippingPlanes;renderer.clippingPlanes=P.clip;renderer.setRenderTarget(P.rt);renderer.clear();renderer.render(scene,vc);renderer.setRenderTarget(null);renderer.clippingPlanes=cp;
+  shop.visible=sv;shopExitFrame.visible=ex;hemi.intensity=hi;hemi.color.setHex(hc);hemi.groundColor.setHex(hg);sun.intensity=si;P.mesh.visible=true;robot.visible=rv}
 requestAnimationFrame(frame);
 }
 </script>
