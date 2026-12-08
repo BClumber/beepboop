@@ -634,10 +634,10 @@ let COASTER=null;const RIDES={};
   function fwNoise(dur,f,vol){if(!actx||vol<.01)return;try{const len=actx.sampleRate*dur|0,buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
     for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5);const sr=actx.createBufferSource();sr.buffer=buf;const fl=actx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f;
     const gn=actx.createGain();gn.gain.value=vol;sr.connect(fl);fl.connect(gn);gn.connect(actx.destination);sr.start()}catch(_){}}
-  const volAt=p=>Math.min(.6,.6/(1+robot.position.distanceTo(p)/35));
+  const volAt=p=>0;/* firework sounds off (Dovi, Dec 2026) */
   function launch(){const r=rockets.find(q=>!q.on);if(!r)return;const [x,z]=PADS2[Math.random()*PADS2.length|0];
     r.on=true;r.m.visible=true;r.m.position.set(x,terrainH(x,z,.8)+1.3,z);r.v.set((Math.random()-.5)*3,17+Math.random()*4,(Math.random()-.5)*3);r.fuse=.85+Math.random()*.35;
-    const v=volAt(r.m.position);tone(420,1500,1,'sine',v*.12)}
+    const v=volAt(r.m.position);v>.01&&tone(420,1500,1,'sine',v*.12)}
   function burst(c){const n=170+(Math.random()*70|0),cols=[SPR[Math.random()*8|0],SPR[Math.random()*8|0],SPR[Math.random()*8|0]],spd=9+Math.random()*4,ring=Math.random()<.3;
     for(let k=0;k<n;k++){const q=P[pi];pi=(pi+1)%NS;q.life=2.2+Math.random()*1.3;q.p.copy(c);
       if(ring){const a=k/n*Math.PI*2;q.v.set(Math.cos(a),(Math.random()-.5)*.15,Math.sin(a)).multiplyScalar(spd)}
@@ -646,7 +646,7 @@ let COASTER=null;const RIDES={};
       sprinkles.setColorAt((pi+NS-1)%NS,cc.set(cols[k%3]))}
     sprinkles.instanceColor.needsUpdate=true;
     const f=flashes.find(q=>q.t>.5)||flashes[0];f.t=0;f.sp.position.copy(c);f.sp.visible=true;
-    const v=volAt(c);fwNoise(1.4,500,v*1.4);tone(90,40,.6,'sine',v*.5);for(let i=0;i<6;i++)fwNoise(.05,4000,v*.25*Math.random());
+    const v=volAt(c);fwNoise(1.4,500,v*1.4);v>.01&&tone(90,40,.6,'sine',v*.5);for(let i=0;i<6;i++)fwNoise(.05,4000,v*.25*Math.random());
     setTimeout(()=>{for(let i=0;i<8;i++)setTimeout(()=>fwNoise(.04,6000,volAt(c)*.3),i*70+Math.random()*60)},450)}
   let nextT=1.5;
   FA((dt,t)=>{nextT-=dt;if(nextT<=0){launch();if(Math.random()<.3)setTimeout(launch,250);nextT=2+Math.random()*2.5}
