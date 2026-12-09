@@ -265,7 +265,7 @@ const fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1+5,z*2.1+3)*.28+vn(x*4.3+11,z*4.3+7)*.17;
 let HILL=1;
 var insideLab=false,camLk=null,_lk=null;let IX=3000,IZ=0,LHX=7,LHZ=5,ICEIL=3.6;var LCOL=[];
 function labSurf(x,z,r){const lx=x-IX,lz=z-IZ;if(Math.abs(lx)>LHX-.15-r||Math.abs(lz)>LHZ-.15-r)return 9;let s=0;for(const c of LCOL)if(Math.abs(lx-c.x)<=c.w/2+r&&Math.abs(lz-c.z)<=c.d/2+r&&c.h>s)s=c.h;return s}
-function terrainH(x,z,hill=HILL){if(insideLab&&x>2000)return 0;if(!hill)return 0;const dx=Math.max(0,Math.abs(x)-26),dz=Math.max(0,-18-z,z-36);let dd=Math.hypot(dx,dz);if(hill===1.1)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-64),Math.max(0,38-z,z-94)));else if(hill===2.4)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-32),Math.max(0,-46-z,z+16)));const k=sm(Math.min(1,dd/18));
+function terrainH(x,z,hill=HILL){if(insideLab&&x>2000)return 0;if(!hill)return 0;const dx=Math.max(0,Math.abs(x)-26),dz=Math.max(0,-18-z,z-36);let dd=Math.hypot(dx,dz);if(hill===1.1)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-64),Math.max(0,38-z,z-94)));else if(hill===1.3)dd=Math.min(dd,Math.max(0,Math.hypot(x,z-54)-16));else if(hill===2.4)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-32),Math.max(0,-46-z,z+16)));const k=sm(Math.min(1,dd/18));
   return k*hill*((fbm(x*.02,z*.02)-.45)*7+(vn(x*.2,z*.2)-.5)*.45)}
 const gGeo=new THREE.PlaneGeometry(440,440,200,200);gGeo.rotateX(-Math.PI/2);
 const gMat=new THREE.MeshStandardMaterial({map:regolith,roughness:1});
@@ -1102,7 +1102,7 @@ function setWorld(id){if(started&&W&&W.id===id)return;labHold=false;if(labSeq){l
   ON_GROUND.forEach(e=>e.o.position.y=terrainH(e.x,e.z)+e.off);
   skyMat.uniforms.top.value.copy(lin(W.top));skyMat.uniforms.hor.value.copy(lin(W.hor));scene.fog=new THREE.Fog(lin(W.hor),W.fog[0],W.fog[1]);
   if(!TEXN)TEXN={reg:normalFrom(regolith.image,4,26),grass:normalFrom(grass.image,2.5,45),deck:normalFrom(deck.image,2,100),candy:normalFrom(candyTex.image,1.2,60)};gMat.map=TEX[W.tex];gMat.normalMap=TEXN[W.tex];gMat.color.copy(lin(W.ground));gMat.needsUpdate=true;mRock.color.copy(lin(W.rock));dMat.color.copy(lin(W.dustC));
-  rocks.visible=W.id!=='zero';rocks.children.forEach(r=>r.visible=!((W.id==='earth'&&Math.abs(r.position.x)<80&&r.position.z>34&&r.position.z<110)||(W.id==='mars'&&Math.abs(r.position.x)<34&&r.position.z>-48&&r.position.z<-15)||(W.id==='zoo'&&TOWN_SPOTS.some(([x,z])=>Math.hypot(r.position.x-x,r.position.z-z)<8))));stars.visible=!!W.stars;sun.color.copy(lin(W.sun[0]));sun.intensity=W.sun[1];
+  rocks.visible=W.id!=='zero';rocks.children.forEach(r=>r.visible=!((W.id==='earth'&&Math.abs(r.position.x)<80&&r.position.z>34&&r.position.z<110)||(W.id==='mars'&&Math.abs(r.position.x)<34&&r.position.z>-48&&r.position.z<-15)||(W.id==='moon'&&Math.hypot(r.position.x,r.position.z-54)<17)||(W.id==='zoo'&&TOWN_SPOTS.some(([x,z])=>Math.hypot(r.position.x-x,r.position.z-z)<8))));stars.visible=!!W.stars;sun.color.copy(lin(W.sun[0]));sun.intensity=W.sun[1];
   hemi.color.copy(lin(W.hemi[0]));hemi.groundColor.copy(lin(W.hemi[1]));hemi.intensity=W.hemi[2]*.55;mHab.color.copy(lin(W.hab));
   sunDisc.scale.setScalar(W.id==='mars'?10:16);
   planet.visible=!!W.planet;if(W.planet){planet.scale.setScalar(W.planet[0]);planet.position.set(W.planet[1],W.planet[2],W.planet[3])}
@@ -1455,7 +1455,7 @@ const sparkT={v:0};
 const LAB_COL=LCOL,LAB_STN=STN,SCOL=[],WSTN=[];const SX=6000,SZ=0,SHX=13,SHZ=9,SCEIL=5.2;
 let wsPuff=()=>{};let room='lab',offerRoom='lab',SHOP_DOOR=null,SHOP_PORTAL=null,shopExitFrame=null,wsHouse=null,gearOn=false,wsParty=0;const wsDone={};
 /* every walk-in room on Earth (wood shop + the three studios) is registered here: interior box, collisions, lessons, doors, lighting */
-const ROOMS={},ROOM_LIST=[];const DOGP={on:0,y:0,rx:0,ry:0,rz:0};let roomPts=()=>{},studioOutside=()=>{},LXframe=()=>{},CAMHOOK=null,TAPHOOK=null;const TOWN_SPOTS=[[27,57],[-30,-38],[30,-36]];
+const ROOMS={},ROOM_LIST=[];const DOGP={on:0,y:0,rx:0,ry:0,rz:0};let roomPts=()=>{},studioOutside=()=>{},LXframe=()=>{},CAMHOOK=null,TAPHOOK=null,ICE=null;const TOWN_SPOTS=[[27,57],[-30,-38],[30,-36]];
 function hideRooms(){for(const k in ROOMS)ROOMS[k].grp.visible=false}
 function earthDoors(){return W&&!opsOn?ROOM_LIST.filter(k=>ROOMS[k].door&&(ROOMS[k].world||'earth')===W.id):[]}
 function setRoom(r){room=r;const R=ROOMS[r];if(R){IX=R.X;IZ=R.Z;LHX=R.HX;LHZ=R.HZ;ICEIL=R.CEIL;LCOL=R.COL;STN=R.STN}else{IX=3000;IZ=0;LHX=7;LHZ=5;ICEIL=3.6;LCOL=LAB_COL;STN=LAB_STN}}
@@ -3840,6 +3840,85 @@ body.court #cSwing,body.court #cStop{display:block}body.court .stick,body.court 
     if(G.ph==='serveMe'){H.ball.position.copy(myHand()).setY(1.0+Math.abs(Math.sin(tt*3))*.3);H.ball.visible=true}}
 }
 
+// ---- Moon ice rink
+// ================= MOON ICE RINK: skate in a crater with Pip the penguin-bot =================
+{const M=DECOR.moon,RX=0,RZ=54,RR=10,te=(x,z)=>terrainH(x,z,1.3),y0=te(RX,RZ);
+  for(const c of M.children.slice()){if(Math.hypot(c.position.x-RX,c.position.z-RZ)<18)M.remove(c)}
+  const S=new THREE.Group();
+  // crater rim (open toward the start pad) + ice + low wall
+  const GAP=.55,arc=TAU-GAP*2;
+  {const rim=new THREE.Mesh(new THREE.TorusGeometry(RR+3.2,1.9,10,56,arc),MS(0x8f8b85,{roughness:1}));rim.rotation.x=-Math.PI/2;rim.rotation.z=Math.PI/2+GAP;rim.scale.z=.45;rim.position.set(RX,y0,RZ);S.add(rim)}
+  const iceT=cvTex(512,512,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,20,w/2,h/2,w/2);gr.addColorStop(0,'#f4fbff');gr.addColorStop(1,'#bfe2f7');g.fillStyle=gr;g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.55)';
+    for(let i=0;i<70;i++){g.lineWidth=1+Math.random()*2;g.beginPath();const a=Math.random()*TAU,r=Math.random()*w*.45;g.arc(w/2,h/2,r,a,a+.3+Math.random()*1.2);g.stroke()}g.fillStyle='rgba(120,180,230,.25)';g.fillRect(0,h/2-3,w,6)});
+  const ice=new THREE.Mesh(new THREE.CircleGeometry(RR,64),new THREE.MeshPhysicalMaterial({map:iceT,roughness:.06,metalness:.25,clearcoat:1,clearcoatRoughness:.04,color:0xeaf6ff,emissive:0x1a3044,emissiveIntensity:.35}));
+  ice.rotation.x=-Math.PI/2;ice.position.set(RX,y0+.03,RZ);ice.receiveShadow=true;M.add(ice);
+  {const w=new THREE.Mesh(new THREE.CylinderGeometry(RR+.12,RR+.12,.55,64,1,true,Math.PI+GAP*.7,TAU-GAP*1.4),MS(0x2f7df6,{roughness:.4,side:THREE.DoubleSide}));w.position.set(RX,y0+.3,RZ);S.add(w);
+    const cap=new THREE.Mesh(new THREE.TorusGeometry(RR+.12,.07,6,64,TAU-GAP*1.4),MS(0xffffff));cap.rotation.x=-Math.PI/2;cap.rotation.z=Math.PI/2+GAP*.7;cap.position.set(RX,y0+.58,RZ);S.add(cap)}
+  // lights around the rink
+  const mP=MS(0x3b4048,{metalness:.4,roughness:.5}),mL=MB(0xfff2c4);for(let i=0;i<8;i++){const a=i/8*TAU+.2;if(Math.abs(wrapA(a+Math.PI/2))<.5)continue;const x=RX+Math.cos(a)*(RR+1.4),z=RZ+Math.sin(a)*(RR+1.4);dy(S,cyl(.07,.09,4,8),mP,x,y0+2,z);dy(S,new THREE.SphereGeometry(.28,12,8),mL,x,y0+4.1,z);COL.push({t:'box',x,z,w:.3,d:.3,h:y0+4,only:'moon'})}
+  {const tex=townSign('ICE RINK','#2f7df6','#7fd3ff','⛸️');const x=RX,z=RZ-RR-2.6;for(const s of [-1,1])dy(S,cyl(.08,.08,3.6,8),mP,x+s*2.3,y0+1.8,z);dy(S,B(4.9,1,.12),MS(0xffffff),x,y0+3.3,z);const p=dy(S,new THREE.PlaneGeometry(4.7,.9),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),x,y0+3.3,z-.07);p.rotation.y=Math.PI;
+    COL.push({t:'box',x:x-2.3,z,w:.3,d:.3,h:y0+3.6,only:'moon'},{t:'box',x:x+2.3,z,w:.3,d:.3,h:y0+3.6,only:'moon'})}
+  bakeTo(S,M);
+  // stars to skate through
+  const ringG=new THREE.TorusGeometry(.55,.06,8,28),ringM=new THREE.MeshBasicMaterial({color:0xffd23f,toneMapped:false});
+  const stars=[];const spot=()=>{const a=Math.random()*TAU,r=2+Math.random()*(RR-3.2);return[RX+Math.cos(a)*r,RZ+Math.sin(a)*r]};
+  for(let i=0;i<6;i++){const g=new THREE.Group();const rg=new THREE.Mesh(ringG,ringM);g.add(rg);emoSp(g,'⭐',0,0,0,.55);const [x,z]=spot();g.position.set(x,y0+.75,z);M.add(g);stars.push({g,t:-1})}
+  // figure-8 trail dots (instanced, light up when you skate over them)
+  const F8=[];for(let i=0;i<24;i++){const a=i/24*TAU;F8.push([RX+Math.sin(a)*4.2,RZ+Math.sin(a)*Math.cos(a)*5.2])}
+  const dotM=new THREE.InstancedMesh(new THREE.CircleGeometry(.32,16),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,transparent:true,opacity:.9}),24);{const m4=new THREE.Matrix4(),q=new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,0));F8.forEach(([x,z],i)=>{m4.compose(new THREE.Vector3(x,y0+.05,z),q,new THREE.Vector3(1,1,1));dotM.setMatrixAt(i,m4);dotM.setColorAt(i,new THREE.Color(0x6fa8ff))})}
+  dotM.visible=false;M.add(dotM);const lit=new Array(24).fill(false),cOff=new THREE.Color(0x6fa8ff),cOn=new THREE.Color(0xffe14d);
+  // sparkle trail
+  const SPN=90,spP=new Float32Array(SPN*3).fill(-999),spV=[];for(let i=0;i<SPN;i++)spV.push({l:0,vx:0,vy:0,vz:0});const spG=new THREE.BufferGeometry();spG.setAttribute('position',new THREE.BufferAttribute(spP,3));
+  const sparks=new THREE.Points(spG,new THREE.PointsMaterial({color:0xdff4ff,size:.14,map:cvTex(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.4,'rgba(200,235,255,.8)');r.addColorStop(1,'rgba(200,235,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32)}),transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sparks.frustumCulled=false;M.add(sparks);let spI=0;
+  // Pip the penguin-bot coach
+  const pip=new THREE.Group(),pb=new THREE.Group();pip.add(pb);{const blk=MS(0x1d2233,{roughness:.4}),wht=MS(0xffffff,{roughness:.5}),org=MS(0xff9a1a);const bd=new THREE.Mesh(new THREE.SphereGeometry(.42,18,14),blk);bd.scale.set(1,1.35,.95);bd.position.y=.62;pb.add(bd);
+    const bel=new THREE.Mesh(new THREE.SphereGeometry(.36,18,14),wht);bel.scale.set(.9,1.2,.6);bel.position.set(0,.58,.17);pb.add(bel);const hd=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),blk);hd.position.y=1.25;pb.add(hd);
+    const bk=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,10),org);bk.rotation.x=Math.PI/2;bk.position.set(0,1.22,.3);pb.add(bk);for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.CircleGeometry(.05,12),MB(0x5fe3ff));e.position.set(s*.1,1.32,.25);pb.add(e);
+      const wg=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),blk);wg.scale.set(.35,1.3,.8);wg.position.set(s*.42,.68,0);wg.rotation.z=s*.3;pb.add(wg);const sk=new THREE.Mesh(B(.1,.04,.4),MS(0xc0c6cc,{metalness:.8,roughness:.2}));sk.position.set(s*.13,.02,.05);pb.add(sk);const ft=new THREE.Mesh(B(.12,.08,.22),org);ft.position.set(s*.13,.08,.05);pb.add(ft)}
+    const an=new THREE.Mesh(cyl(.01,.01,.18,6),MS(0x888888));an.position.y=1.58;pb.add(an);const lp=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),MB(0xff4f6a));lp.position.y=1.68;pb.add(lp);const sc=new THREE.Mesh(new THREE.TorusGeometry(.2,.05,6,16),MS(0xe53935));sc.rotation.x=Math.PI/2;sc.position.y=1.02;pb.add(sc)}
+  pip.position.set(RX+3,y0+.03,RZ);M.add(shad(pip));let pa=0;
+  // ---- skating physics hook (called from the ground movement step) ----
+  const iv=new THREE.Vector3();let onIce=false,bumpT=0,spinT=-1,spins=0,airT=0;
+  ICE=(pos,dt,eMag,eX,eZ,tF,fx,fz)=>{if(!W||W.id!=='moon'||insideLab||opsOn){onIce=false;return}const dx=pos.x-RX,dz=pos.z-RZ,r=Math.hypot(dx,dz);const was=onIce;onIce=r<RR-.15;if(!onIce){iv.set(vel.x,0,vel.z);return}if(!was)iv.set(vel.x,0,vel.z);
+    let dX=0,dZ=0;const push=eMag>0||Math.abs(tF)>.01;if(eMag>0){dX=eX*eMag*3.4;dZ=eZ*eMag*3.4}else if(push){dX=fx*tF*1.7;dZ=fz*tF*1.7}
+    if(push){iv.x+=(dX-iv.x)*Math.min(1,1.2*dt);iv.z+=(dZ-iv.z)*Math.min(1,1.2*dt)}else iv.multiplyScalar(Math.exp(-.32*dt));
+    if(r>RR-.7){const nx=dx/r,nz=dz/r,out=iv.x*nx+iv.z*nz,inGap=Math.abs(wrapA(Math.atan2(dz,dx)+Math.PI/2))<GAP*.7;if(out>0&&!inGap){iv.x-=1.8*out*nx;iv.z-=1.8*out*nz;if(t>bumpT){bumpT=t+.4;tone(180,120,.12,'sine',.06)}}}
+    vel.x=iv.x;vel.z=iv.z;vF*=.3;vL*=.3};
+  // ---- Pip's lessons ----
+  const steps=[
+    {say:'Hi! I am Pip the penguin-bot! Let’s skate! Push the stick, or tap the ice far away, and glide!',name:'Glide',g:'⛸️'},
+    {say:'Great gliding! Now tap JUMP for a spin hop. Wheee!',name:'Spin',g:'\u{1F300}'},
+    {say:'Super spin! Now let’s stop. Let go, and slide slowly to a stop.',name:'Stop',g:'✋'},
+    {say:'Now skate the figure eight! Follow the glowing dots.',name:'Figure Eight',g:'∞'},
+    {say:'You are an ice skating star! Keep skating through the stars!',name:'Skating Star!',g:'⭐'}];
+  let L=-1,LT=0,sayT=0,glideT=0,fastSeen=false,stillT=0,collected=0,wasAir=false;
+  function lsn(i){L=i;LT=t;sayT=t;speak(steps[i].say,false);if(i>0){showCard({kind:'letter',glyph:steps[i-1].g,name:steps[i-1].name+'!',hex:'#2f7df6'});cardT=1.6;ding()}
+    if(i===3){lit.fill(false);F8.forEach((_,k)=>dotM.setColorAt(k,cOff));dotM.instanceColor.needsUpdate=true;dotM.visible=true}else if(i===4){dotM.visible=false;SND.fanfare();puff(robot.position.x,robot.position.y,robot.position.z,30,2)}
+    glideT=0;fastSeen=false;stillT=0}
+  ANIM.push((dt,tt)=>{if(!W||W.id!=='moon'||insideLab)return;const P=robot.position,sp=Math.hypot(vel.x,vel.z);
+    // stars
+    stars.forEach(s=>{if(s.t>=0){s.t-=dt;s.g.visible=false;if(s.t<0){const [x,z]=spot();s.g.position.set(x,y0+.75,z);s.g.visible=true}return}s.g.rotation.y+=dt*1.5;s.g.position.y=y0+.75+Math.sin(tt*2+s.g.position.x)*.12;
+      if(Math.hypot(P.x-s.g.position.x,P.z-s.g.position.z)<.95&&Math.abs(P.y-s.g.position.y)<1.2){s.t=3;collected++;const f=660*Math.pow(1.06,collected%12);tone(f,f*1.5,.25,'sine',.07);tone(f*2,f*2,.3,'sine',.03,.08);speak(TAPN[collected]||String(collected),false)}});
+    // sparkles behind the skates
+    if(onIce&&sp>.6&&grounded){for(let k=0;k<2;k++){const i=spI++%SPN,v=spV[i];spP[i*3]=P.x+(Math.random()-.5)*.3;spP[i*3+1]=P.y-.5;spP[i*3+2]=P.z+(Math.random()-.5)*.3;v.l=.9;v.vx=-vel.x*.1+(Math.random()-.5)*.3;v.vy=.3+Math.random()*.4;v.vz=-vel.z*.1+(Math.random()-.5)*.3}}
+    for(let i=0;i<SPN;i++){const v=spV[i];if(v.l<=0)continue;v.l-=dt;v.vy-=1.62*dt;spP[i*3]+=v.vx*dt;spP[i*3+1]+=v.vy*dt;spP[i*3+2]+=v.vz*dt;if(v.l<=0)spP[i*3+1]=-999}spG.attributes.position.needsUpdate=true;
+    // spin hop: leaving the ice into the air spins BeepBoop round
+    const air=!grounded&&(onIce||Math.hypot(P.x-RX,P.z-RZ)<RR);if(air&&!wasAir&&spinT<0){spinT=0;tone(500,1200,.5,'sine',.05);goTo=null;goMark.visible=false}wasAir=air;if(air){const hs=Math.hypot(vel.x,vel.z);if(hs>3.4){vel.x*=3.4/hs;vel.z*=3.4/hs}}
+    if(spinT>=0){spinT+=dt;const k=Math.min(1,spinT/.75);DOGP.on=1;DOGP.ry=TAU*EZ.io(k);if(k>=1){spinT=-1;spins++}}
+    else if(onIce&&grounded){DOGP.on=1;DOGP.rz=Math.max(-.2,Math.min(.2,-(wY||0)*.12));DOGP.y=0}
+    // Pip: circles the rink, comes over to coach when BeepBoop skates
+    const near=Math.hypot(P.x-RX,P.z-RZ)<RR+3;let px,pz,face;if(near&&L<4){const a=Math.atan2(P.x-RX,P.z-RZ)+.6,rr=Math.min(RR-1.5,Math.hypot(P.x-RX,P.z-RZ)+1.8);px=RX+Math.sin(a)*rr;pz=RZ+Math.cos(a)*rr;face=Math.atan2(P.x-pip.position.x,P.z-pip.position.z)}
+    else{pa+=dt*.35;px=RX+Math.sin(pa)*(RR-2.5);pz=RZ+Math.cos(pa)*(RR-2.5);face=pa+Math.PI/2}
+    const ddx=px-pip.position.x,ddz=pz-pip.position.z,dd=Math.hypot(ddx,ddz),st=Math.min(dd,3*dt);if(dd>.01){pip.position.x+=ddx/dd*st;pip.position.z+=ddz/dd*st}pip.rotation.y+=wrapA(face-pip.rotation.y)*Math.min(1,dt*4);
+    pb.rotation.z=Math.sin(tt*2.2)*.12;pb.position.y=Math.abs(Math.sin(tt*4.4))*.03;
+    // lesson logic
+    if(onIce&&L<0)lsn(0);if(L<0||L>=4)return;if(tt-sayT>14){sayT=tt;speak(steps[L].say,false)}
+    if(L===0){if(sp>2.0)glideT+=dt;if(glideT>1.2)lsn(1)}
+    else if(L===1){if(spins>0&&spinT<0){spins=0;lsn(2)}}
+    else if(L===2){if(sp>1.3)fastSeen=true;if(tt-LT>3&&sp<.2&&!goTo)stillT+=dt;else stillT=0;if(stillT>.6)lsn(3)}
+    else if(L===3){let n=0;F8.forEach(([x,z],k)=>{if(!lit[k]&&Math.hypot(P.x-x,P.z-z)<1.0){lit[k]=true;dotM.setColorAt(k,cOn);dotM.instanceColor.needsUpdate=true;tone(880+k*20,880+k*20,.08,'sine',.04)}if(lit[k])n++});if(n>=20)lsn(4)}});
+  window.__ICE={get onIce(){return onIce},get L(){return L},get collected(){return collected},RX,RZ}}
+
 // ---- Zoo
 // ================= ZOO: aquarium, reptile house, snack shop =================
 const ZTEX={};{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#3a3a3a';g.beginPath();g.ellipse(46,64,26,20,0,0,TAU);g.fill();g.strokeStyle='#3a3a3a';g.lineWidth=10;g.lineCap='round';g.beginPath();g.moveTo(68,64);g.bezierCurveTo(86,48,96,82,118,60);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(38,58,6,0,TAU);g.fill();
@@ -4425,7 +4504,7 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
     if(sitting){tF=tL=0;tW=easy?0:-turn*.6}
     vF=toward(vF,tF,(Math.abs(tF)>Math.abs(vF)&&Math.sign(tF)===Math.sign(vF||tF)?2.2:3.6)*dt);
     vL=toward(vL,tL,2.2*dt);wY=toward(wY,tW,5*dt);yaw+=wY*dt;
-    vel.set(fx*vF+lx*vL,0,fz*vF+lz*vL);
+    vel.set(fx*vF+lx*vL,0,fz*vF+lz*vL);if(ICE)ICE(pos,dt,easy?eMag:0,eX,eZ,easy?0:tF,fx,fz);
     if(ground<lastG-.25){const drop=lastG-ground;
       if(drop<=1.8&&jumpT<0){const vm=Math.hypot(vel.x,vel.z),ddx=vm>.05?vel.x/vm:fx,ddz=vm>.05?vel.z/vm:fz,d=Math.max(.35,Math.min(.6,vm*.4+.35));
         let land=surfaceAt(pos.x+ddx*d,pos.z+ddz*d,.15);if(Math.abs(land-ground)>.3)land=ground;
