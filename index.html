@@ -3692,7 +3692,139 @@ learnRoom({key:'spacewalk',world:'zero',name:'Satellite Repair',btn:'ENTER REPAI
     const R=robot.position;for(const b of balls){const p=b.m.position,dx=p.x-R.x,dy2=p.y-(R.y+.1),dz=p.z-R.z,d=Math.hypot(dx,dy2,dz);if(d<.8&&d>1e-3){const k=(.8-d)*6;b.v.x+=dx/d*k*dt*8;b.v.y+=Math.abs(dy2/d)*k*dt*6+.6*dt*k;b.v.z+=dz/d*k*dt*8;if(tt>bt){bt=tt+.25;tone(300+Math.random()*300,200,.12,'sine',.04)}}
       p.addScaledVector(b.v,dt);b.v.multiplyScalar(Math.exp(-.12*dt));if(Math.abs(p.x-BX)>HW-.4){p.x=BX+Math.sign(p.x-BX)*(HW-.4);b.v.x*=-.9}if(Math.abs(p.z-BZ)>HD-.4){p.z=BZ+Math.sign(p.z-BZ)*(HD-.4);b.v.z*=-.9}if(p.y<.33){p.y=.33;b.v.y=Math.abs(b.v.y)*.9}if(p.y>4){p.y=4;b.v.y=-Math.abs(b.v.y)}b.m.rotation.x+=b.v.z*dt*3;b.m.rotation.z-=b.v.x*dt*3}})}
 
-//@@MORE_TOWN@@
+// ---- Zoo
+// ================= ZOO: aquarium, reptile house, snack shop =================
+const ZTEX={};{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#3a3a3a';g.beginPath();g.ellipse(46,64,26,20,0,0,TAU);g.fill();g.strokeStyle='#3a3a3a';g.lineWidth=10;g.lineCap='round';g.beginPath();g.moveTo(68,64);g.bezierCurveTo(86,48,96,82,118,60);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(38,58,6,0,TAU);g.fill();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;EMC.set('TADPOLE',t);ZTEX.TADPOLE=c.toDataURL()}
+{const _po=panelOpen;panelOpen=function(R,St,m){_po(R,St,m);for(const i of document.querySelectorAll('#pickR button i'))if(ZTEX[i.textContent])i.innerHTML='<img src="'+ZTEX[i.textContent]+'" style="width:1.05em;height:1.05em;vertical-align:middle">'}}
+const zooDoorRot=(x,z)=>Math.atan2(0-x,13-z);
+learnRoom({key:'aquarium',world:'zoo',name:'Aquarium',hex:'#0277bd',glyph:'\u{1F420}',trophy:'Ocean Explorer!',tcol:0x4fc3f7,dress:['cap'],dcol:0x01579b,light:[0xd8f0ff,0x305878,.95],ceil:0x0b3d66,
+  welcome:'Welcome to the aquarium! I am Finn. Let’s meet the animals that live in the ocean!',cheer:'You are an ocean explorer! Splash!',
+  wall:['#0b5fa5','#1e88e5','\u{1F420}\u{1F419}\u{1F988}\u{1F422}\u{1F42C}\u{1FAB8}','#01579b'],floor:['dots','#0d4a7a','#1565c0'],trim:0x29b6f6,
+  props(R,K){const H={};const mWat=new THREE.MeshBasicMaterial({color:0x3fa9ff,transparent:true,opacity:.35,toneMapped:false,depthWrite:false});
+    // fish tanks along the walls with swimming fish
+    H.fish=[];const tank=(x,z,ry,w,list)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;R.grp.add(g);K.box(w+.2,.6,1.1,0x263238,0,.3,0,{par:g});K.box(w,1.8,1,mWat,0,1.5,0,{par:g});K.box(w+.2,.12,1.1,0x263238,0,2.46,0,{par:g});K.box(w,.08,1,MS(0xe8d6a0),0,.64,0,{par:g});
+      for(let i=0;i<4;i++)K.emo('\u{1FAB8}',-w/2+.4+i*w/4,.85,.2,.35,g);list.forEach((e,i)=>{const s=emoSp(g,e,0,1.0+(i%3)*.4,0,.34+(i%2)*.1);H.fish.push({s,w:w/2-.3,ph:i*1.7+x,sp:.3+(i%3)*.15})});const sw=Math.abs(Math.sin(ry))>.5;K.col(x,z,sw?1.2:w+.2,sw?w+.2:1.2,2.5)};
+    tank(-7.3,-1,Math.PI/2,4,['\u{1F420}','\u{1F41F}','\u{1F421}','\u{1F420}']);tank(7.3,-1,-Math.PI/2,4,['\u{1F41F}','\u{1F420}','\u{1F980}','\u{1F41F}']);
+    // tunnel arch at the back with shark and ray passing overhead
+    {const g=new THREE.Group();g.position.set(0,0,5.3);R.grp.add(g);const tb=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,16,24,1,true,Math.PI*.5,Math.PI),mWat);tb.rotation.z=Math.PI/2;tb.position.y=.4;g.add(tb);H.big=[['\u{1F988}',.9],['\u{1F42C}',.8],['\u{1F422}',.6],['\u{1F433}',1.1]].map(([e,s],i)=>({s:emoSp(g,e,0,2.6+(i%2)*.4,(i%2-.5)*.8,s),ph:i*4}))}
+    // jellyfish (lesson 5)
+    {const s=SL(5,4);H.jel=[];const jm=new THREE.MeshStandardMaterial({color:0xff9ad8,transparent:true,opacity:.55,roughness:.2,emissive:0x552244});for(let i=0;i<3;i++){const g=new THREE.Group();g.position.set(s.sx+.8+i*.45,1.7,s.sz+.9+(i%2)*.3);R.grp.add(g);const b=new THREE.Mesh(new THREE.SphereGeometry(.16,14,8,0,TAU,0,Math.PI/2),jm);g.add(b);for(let k=0;k<4;k++){const t2=new THREE.Mesh(cyl(.008,.004,.4,4),jm);t2.position.set(Math.cos(k*1.57)*.08,-.2,Math.sin(k*1.57)*.08);g.add(t2)}H.jel.push({g,y0:1.7,ph:i*1.3})}H.jp=0}
+    // octopus rock
+    {K.sph(.6,0x6d6a66,-5.5,.3,5).scale.y=.6;H.oct=K.emo('\u{1F419}',-5.5,1.05,5,.6)}
+    return H},
+  amb(dt,tt,H){H.fish.forEach(f=>{const x=Math.sin(tt*f.sp+f.ph)*f.w;f.s.position.x=x;f.s.position.z=Math.cos(tt*f.sp*.7+f.ph)*.25;f.s.material.rotation=0;f.s.scale.x=Math.abs(f.s.scale.x)*(Math.cos(tt*f.sp+f.ph)>0?-1:1)});
+    H.big.forEach(b=>{const k=((tt*.08+b.ph*.06)%1);b.s.position.x=7.5-k*15});H.jp=Math.max(0,H.jp-dt*1.5);H.jel.forEach(j=>{const p=Math.abs(Math.sin(tt*1.2+j.ph))+H.jp;j.g.position.y=j.y0+Math.sin(tt*.8+j.ph)*.15+H.jp*.2;j.g.scale.set(1+p*.12,1-p*.1,1+p*.12)});H.oct.position.y=1.05+Math.sin(tt*1.5)*.06},
+  lessons:[
+   {n:'Count Fish',g:'\u{1F41F}',h:'#0277bd',c:0x4fc3f7,items:[
+     S_('Look at all the fish swimming in the tanks!','\u{1F420}'),
+     C_('Let’s count fish! Tap to count.',5,'\u{1F41F}','Five fish! Blub, blub!',{w:'Fish'}),
+     P_('How many fish did we count?',['3️⃣ Three','5️⃣ Five','1️⃣ One'],1,'Yes! Five fish!')]},
+   {n:'Sea Colors',g:'\u{1F980}',h:'#e53935',c:0xff6b6b,items:[
+     'Ocean animals come in lots of colors!',
+     P_('Find the red crab!',['\u{1F980} Crab','\u{1F433} Whale','\u{1F422} Turtle'],0,'Yes! A red crab! Pinch, pinch!'),
+     P_('Find the purple octopus!',['\u{1F41F} Fish','\u{1F419} Octopus','\u{1F988} Shark'],1,'Yes! The octopus has eight arms!'),
+     P_('Find the green sea turtle!',['\u{1F422} Turtle','\u{1F980} Crab','\u{1F421} Blowfish'],0,'Yes! A green sea turtle!')]},
+   {n:'Big & Small',g:'\u{1F40B}',h:'#1e5bd8',c:0x64b5f6,items:[
+     S_('The blue whale is the biggest animal in the whole world!','\u{1F40B}'),
+     P_('Which one is bigger?',['\u{1F990} Shrimp','\u{1F40B} Whale'],1,'Yes! The whale is huge!'),
+     P_('Which one is smaller?',['\u{1F988} Shark','\u{1F420} Little fish'],1,'Yes! The little fish!'),
+     P_('Which is bigger, a dolphin or a crab?',['\u{1F42C} Dolphin','\u{1F980} Crab'],0,'Yes! The dolphin!')]},
+   {n:'Who Lives Here?',g:'\u{1F30A}',h:'#00897b',c:0x4db6ac,items:[
+     'Some animals live in the ocean. Some live on land.',
+     P_('Who lives in the ocean?',['\u{1F42C} Dolphin','\u{1F404} Cow','\u{1F43F}️ Squirrel'],0,'Yes! Dolphins swim in the ocean!'),
+     P_('Who lives in the ocean?',['\u{1F413} Chicken','\u{1F980} Crab','\u{1F436} Dog'],1,'Yes! Crabs live by the sea!'),
+     P_('Who does NOT live in the ocean?',['\u{1F419} Octopus','\u{1F988} Shark','\u{1F418} Elephant'],2,'Yes! Elephants live on land!')]},
+   {n:'Jellyfish Dance',g:'\u{1FABC}',h:'#d81b60',c:0xff8ad8,items:[
+     S_('Jellyfish float and squish to swim. They have no bones!','\u{1FABC}'),
+     T_('Squish like a jellyfish! Tap, tap, tap!',6,'\u{1FABC}','Squishy swimming!',{w:'Squish!',bpm:66,on:(n,St,H)=>{H.jp=1},act:'float'}),
+     P_('Should we touch a jellyfish?',['\u{1F440} Just look','✋ Touch it'],0,'Yes! We just look. Jellyfish can sting!')]}],
+  out:{x:27,z:57,ry:zooDoorRot(27,57),w:10,d:7.5,h:4.8,wall:0xe1f5fe,trim:0x0277bd,trim2:0x4fc3f7,sign:'AQUARIUM',c1:'#0277bd',c2:'#00acc1',e:'\u{1F420}',roof:'dome',roofC:0x4fc3f7,winE:'\u{1F420}\u{1F419}',doorC:'#0277bd'}});
+learnRoom({key:'reptile',world:'zoo',name:'Reptile House',btn:'ENTER REPTILE HOUSE',hex:'#558b2f',glyph:'\u{1F98E}',trophy:'Reptile Ranger!',tcol:0x9ccc65,dress:['safari'],light:[0xfffbe8,0x8a9060,1.0],
+  welcome:'Welcome to the reptile house! I am Ranger Rex. Let’s meet turtles, lizards, snakes, frogs and a crocodile!',cheer:'Great job! You are a reptile ranger!',
+  wall:['#dcedc8','#f6fbea','\u{1F98E}\u{1F422}\u{1F40D}\u{1F438}\u{1F40A}\u{1F33F}','#558b2f'],floor:['wood','#a1887f','#8d6e63'],trim:0x558b2f,
+  props(R,K){const H={};const mG=new THREE.MeshStandardMaterial({color:0xd8f0ff,transparent:true,opacity:.22,roughness:.05,depthWrite:false});H.an=[];
+    const hab=(x,z,ry,e,ground,s)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;R.grp.add(g);K.box(2.2,.7,1.2,0x5d4037,0,.35,0,{par:g});K.box(2.1,.06,1.1,ground,0,.73,0,{par:g});K.box(2.2,1.4,1.2,mG,0,1.45,0,{par:g});K.box(2.3,.1,1.3,0x5d4037,0,2.2,0,{par:g});
+      K.emo('\u{1F33F}',-.7,1.0,.2,.4,g);K.emo('\u{1FAA8}',.7,.9,-.2,.3,g);const a=emoSp(g,e,0,1.05,0,s||.5);H.an.push({a,ph:x+z,e});const sw=Math.abs(Math.sin(ry))>.5;K.col(x,z,sw?1.3:2.3,sw?2.3:1.3,2.2)};
+    hab(-7.2,-2.5,Math.PI/2,'\u{1F422}',0xe8d6a0);hab(-7.2,1.5,Math.PI/2,'\u{1F98E}',0xd7a86e);hab(7.2,-2.5,-Math.PI/2,'\u{1F40D}',0x8d6e63);hab(7.2,1.5,-Math.PI/2,'\u{1F438}',0x4fa3d8);
+    {const g=new THREE.Group();g.position.set(0,0,5.3);R.grp.add(g);K.box(5,.5,1.2,0x5d4037,0,.25,0,{par:g});K.box(4.9,.06,1.1,0x3f8fb8,0,.52,0,{par:g});K.box(5,1.2,1.2,mG,0,1.1,0,{par:g});H.croc=emoSp(g,'\u{1F40A}',0,.85,0,.9);K.col(0,5.3,5.1,1.3,1.7)}
+    // egg nest (lesson 3)
+    {const s=SL(5,2);H.eggs=[];for(let i=0;i<4;i++){const e=K.sph(.07,0xfff8e1,s.sx-.15+i*.1,.9,s.sz+(i%2)*.06,{dyn:true});e.scale.y=1.3;H.eggs.push(e)}}
+    // frog life cycle board (lesson 4)
+    {const s=SL(5,3);const c=cvTex(512,160,(g,w,h)=>{g.fillStyle='#e8f5e9';g.fillRect(0,0,w,h);g.font='84px '+EMOFONT;g.textAlign='center';g.textBaseline='middle';g.fillText('\u{1F95A}',64,80);g.fillText('\u{1F438}',448,80);g.fillStyle='#558b2f';g.font='bold 60px sans-serif';g.fillText('→',150,80);g.fillText('→',360,80)});
+      const img=new Image();img.onload=()=>{const g=c.userData.g;g.drawImage(img,200,24,110,110);c.needsUpdate=true};img.src=ZTEX.TADPOLE;K.plane(2.2,.7,new THREE.MeshBasicMaterial({map:c,toneMapped:false}),s.sx+.2,2.0,s.sz+1.05,{ry:Math.PI});K.box(2.3,.8,.05,0x558b2f,s.sx+.2,2.0,s.sz+1.1)}
+    return H},
+  amb(dt,tt,H){H.an.forEach((q,i)=>{const e=q.e;if(e==='\u{1F438}')q.a.position.y=1.05+Math.max(0,Math.sin(tt*2+q.ph))*.35;else if(e==='\u{1F422}')q.a.position.x=Math.sin(tt*.15+q.ph)*.6;else if(e==='\u{1F98E}')q.a.position.x=Math.sin(tt*1.1+q.ph)>.8?.4:-.2+Math.sin(tt*.3)*.1;else q.a.position.x=Math.sin(tt*.6+q.ph)*.5});
+    H.croc.position.x=Math.sin(tt*.25)*1.4;H.croc.scale.x=Math.cos(tt*.25)>0?-.9:.9;H.eggs.forEach((e,i)=>{e.rotation.z=(H.wob||0)*Math.sin(tt*20+i)*.3});H.wob=Math.max(0,(H.wob||0)-dt)},
+  lessons:[
+   {n:'Scales or Fur?',g:'\u{1F98E}',h:'#558b2f',c:0x9ccc65,items:[
+     S_('Reptiles have scales. Scales are like little tiles on their skin!','\u{1F98E}'),
+     P_('Which animal has scales?',['\u{1F98E} Lizard','\u{1F43B} Bear','\u{1F430} Bunny'],0,'Yes! The lizard has scales!'),
+     P_('Which animal has soft fur?',['\u{1F40D} Snake','\u{1F430} Bunny','\u{1F40A} Crocodile'],1,'Yes! The bunny has fur!'),
+     P_('Which one has feathers?',['\u{1F422} Turtle','\u{1F99C} Parrot','\u{1F98E} Lizard'],1,'Yes! Birds have feathers!')]},
+   {n:'Slow or Fast',g:'\u{1F422}',h:'#00897b',c:0x4db6ac,items:[
+     S_('A turtle walks very slowly. Step... by... step.','\u{1F422}'),
+     T_('Walk slowly like a turtle. Tap... tap...',4,'\u{1F422}','Slow and steady!',{w:'Step',bpm:40}),
+     P_('Who is fast?',['\u{1F40C} Snail','\u{1F407} Rabbit','\u{1F422} Turtle'],1,'Yes! Rabbits hop fast!'),
+     P_('Who is slow?',['\u{1F422} Turtle','\u{1F406} Cheetah'],0,'Yes! The turtle is slow.')]},
+   {n:'Who Lays Eggs?',g:'\u{1F95A}',h:'#e0a800',c:0xffd23f,items:[
+     S_('Many reptiles hatch from eggs! Look at these eggs.','\u{1F95A}',{fx:(St,H)=>{H.wob=3}}),
+     C_('Count the turtle eggs! Tap to count.',4,'\u{1F95A}','Four eggs! Wiggle, wiggle!',{w:'Egg',on:(n,St,H)=>{H.wob=1}}),
+     P_('Who hatches from an egg?',['\u{1F40A} Crocodile','\u{1F436} Puppy','\u{1F431} Kitten'],0,'Yes! Baby crocodiles hatch from eggs!'),
+     P_('Who else hatches from an egg?',['\u{1F42E} Cow','\u{1F422} Turtle'],1,'Yes! Baby turtles too!')]},
+   {n:'Frog Life Cycle',g:'\u{1F438}',h:'#43a047',c:0x81c784,items:[
+     S_('Frogs start as tiny eggs in the water.','\u{1F95A}'),
+     S_('The eggs hatch into tadpoles. They swim with a tail!','TADPOLE'),
+     S_('Tadpoles grow legs, lose their tail, and become frogs! Ribbit!','\u{1F438}',{act:'jump'}),
+     P_('What does a tadpole grow into?',['\u{1F438} Frog','\u{1F426} Bird','\u{1F40D} Snake'],0,'Yes! A frog! Hop, hop!'),
+     P_('What comes first?',['\u{1F438} Frog','\u{1F95A} Eggs'],1,'Yes! First the eggs!')]},
+   {n:'Crocodile',g:'\u{1F40A}',h:'#2e7d32',c:0x66bb6a,items:[
+     S_('Crocodiles have big mouths with lots of teeth! Snap, snap!','\u{1F40A}'),
+     C_('Count the crocodile’s teeth! Tap!',5,'\u{1F9B7}','Five teeth! Chomp!',{w:'Tooth'}),
+     P_('Where do crocodiles like to swim?',['\u{1F30A} River','\u{1F3DC}️ Desert','\u{1F3E0} House'],0,'Yes! In the river!'),
+     'Remember: we look at wild animals from a safe place!']}],
+  out:{x:-30,z:-38,ry:zooDoorRot(-30,-38),w:10,d:7.5,h:4.6,wall:0xf1f8e9,trim:0x558b2f,trim2:0xffc400,sign:'REPTILES',c1:'#558b2f',c2:'#33691e',e:'\u{1F98E}',roof:'gable',roofC:0x33691e,winE:'\u{1F422}\u{1F438}',doorC:'#558b2f'}});
+learnRoom({key:'snack',world:'zoo',name:'Snack Shop',btn:'ENTER SNACK SHOP',hex:'#ff7a1a',glyph:'\u{1F368}',trophy:'Snack Star!',tcol:0xffb74d,dress:['cap','apron'],dcol:0xe53935,light:[0xfff4e8,0xb0a090,1.05],
+  welcome:'Hi! I am Sunny from the snack shop! Let’s pick snacks, pay with coins and share with friends!',cheer:'You are a snack star! Thanks for sharing!',
+  wall:['#ffe0b2','#fff8ef','\u{1F34C}\u{1F37F}\u{1F368}\u{1F349}\u{1F964}','#e53935'],floor:['check','#ffffff','#ffcc80'],trim:0xff7a1a,
+  props(R,K){const H={};K.counter(0,4.6,6,1,1.0,0xe53935,0xffffff);K.box(6,.5,.6,0xffffff,0,2.6,5.6);for(let i=0;i<6;i++)K.emo(['\u{1F34C}','\u{1F37F}','\u{1F368}','\u{1F349}','\u{1F964}','\u{1F96A}'][i],-2.5+i,1.3,4.6,.45);
+    // cones (lesson 5)
+    {const s=SL(5,4);H.cone=K.cone(.08,.3,0xd9a066,s.sx,.98,s.sz);H.cone.rotation.x=Math.PI;H.sc=[];for(let i=0;i<3;i++){const b=K.sph(.1,MS(0xffffff,{roughness:.6}),s.sx,1.18+i*.16,s.sz,{dyn:true});b.visible=false;H.sc.push(b)}}
+    for(const [x,z] of [[-6.5,-3.5],[6.5,-3.5],[-6.5,1],[6.5,1]]){K.cyl(.5,.5,.05,0xffffff,x,.72,z);K.cyl(.05,.07,.72,0x333333,x,.36,z);K.cone(.9,.4,[0xff6fae,0x29b6f6][(x>0)|0],x,2.4,z);K.cyl(.02,.02,1.7,0xeeeeee,x,1.6,z);K.col(x,z,1.1,1.1,.75)}return H},
+  onEnter(H){H.sc.forEach(b=>b.visible=false)},
+  lessons:[
+   {n:'Healthy Snacks',g:'\u{1F349}',h:'#2fae3a',c:0x6bdc5c,items:[
+     'Let’s pick snacks that give us energy to see all the animals!',
+     P_('Which snack is healthy?',['\u{1F349} Watermelon','\u{1F36D} Lollipop'],0,'Yes! Juicy watermelon!'),
+     P_('Which one is healthy?',['\u{1F35F} Fries','\u{1F955} Carrot sticks'],1,'Yes! Crunchy carrots!'),
+     P_('Which drink is best when you are thirsty?',['\u{1F4A7} Water','\u{1F964} Soda'],0,'Yes! Water is the best!')]},
+   {n:'Pay with Coins',g:'\u{1FA99}',h:'#e0a800',c:0xffd23f,items:[
+     S_('A banana costs two coins.','\u{1F34C}'),
+     C_('Pay two coins! Tap a coin.',2,'\u{1FA99}','Here is your banana!',{w:'Coin',on:()=>tone(1500,2200,.1,'sine',.05)}),
+     S_('Popcorn costs three coins.','\u{1F37F}'),
+     C_('Pay three coins!',3,'\u{1FA99}','Here is your popcorn! Pop pop!',{w:'Coin',on:()=>tone(1500,2200,.1,'sine',.05)}),
+     P_('Which costs more?',['\u{1F34C} Banana: 2','\u{1F37F} Popcorn: 3'],1,'Yes! Three is more than two!')]},
+   {n:'Share a Snack',g:'\u{1F91D}',h:'#ec407a',c:0xff8fc0,items:[
+     S_('I have two cookies. My friend has none. Let’s share!','\u{1F36A}'),
+     P_('What is a kind way to share?',['\u{1F91D} One for you, one for me','\u{1F645} All for me'],0,'Yes! Now we both have one!'),
+     C_('Give a strawberry to each of our three friends! Tap!',3,'\u{1F353}','Everyone has a strawberry!',{w:'Give'}),
+     'Sharing makes everyone happy!']},
+   {n:'Zoo Food',g:'\u{1F34C}',h:'#795548',c:0xbcaaa4,items:[
+     S_('At the zoo, we don’t give animals our snacks. The zookeepers give them special food!','\u{1F9D1}‍\u{1F33E}'),
+     P_('Who feeds the zoo animals?',['\u{1F9D1}‍\u{1F33E} Zookeeper','\u{1F9D2} Me'],0,'Yes! The zookeeper!'),
+     P_('What do monkeys like to eat?',['\u{1F34C} Bananas','\u{1F355} Pizza'],0,'Yes! Bananas!'),
+     P_('What do pandas like to eat?',['\u{1F38D} Bamboo','\u{1F369} Donuts'],0,'Yes! Crunchy bamboo!')]},
+   {n:'Ice Cream',g:'\u{1F366}',h:'#ab47bc',c:0xce93d8,start:(St,H)=>H.sc.forEach(b=>b.visible=false),items:[
+     S_('Let’s make an ice cream cone with three scoops!','\u{1F366}'),
+     P_('First, a pink strawberry scoop! Which one is pink?',['\u{1F368} Pink #ff6fae','\u{1F368} Brown #795548','\u{1F368} White #bdbdbd'],0,'Yes! Pink!',{ok:(St,H)=>{H.sc[0].material.color.setHex(0xff8fc0);H.sc[0].visible=true}}),
+     P_('Now a brown chocolate scoop!',['\u{1F368} Green #43a047','\u{1F368} Brown #795548'],1,'Yes! Chocolate!',{ok:(St,H)=>{H.sc[1].material.color.setHex(0x6d4c41);H.sc[1].visible=true}}),
+     P_('And a white vanilla scoop on top!',['\u{1F368} White #bdbdbd','\u{1F368} Blue #1e88e5'],0,'Three scoops! Yummy!',{ok:(St,H)=>{H.sc[2].material.color.setHex(0xfffde7);H.sc[2].visible=true}}),
+     'Lick, lick! Yum!']}],
+  out:{x:30,z:-36,ry:zooDoorRot(30,-36),w:9,d:7,h:4.2,wall:0xfff3e0,trim:0xe53935,trim2:0xffc400,sign:'SNACK SHOP',c1:'#ff7a1a',c2:'#e53935',e:'\u{1F368}',roof:'flat',awn:0xe53935,winE:'\u{1F368}\u{1F37F}\u{1F34C}',doorC:'#e53935'}});
+// clear zoo trees that ended up inside the new buildings
+for(const k of ['aquarium','reptile','snack']){const R=ROOMS[k];if(!R||!R.house)continue;const o=R.town.out;DECOR.zoo.children.slice().forEach(c=>{if(c===R.house||!c.isGroup)return;const D=R.door;if(Math.hypot(c.position.x-o.x,c.position.z-o.z)<9||Math.hypot(c.position.x-D.x,c.position.z-D.z)<6)DECOR.zoo.remove(c)})}
+
+
 }
 
 } // ---------------------------------------------------------------- end build
