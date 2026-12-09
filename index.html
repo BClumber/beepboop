@@ -1029,29 +1029,45 @@ function spawnTokens(){clearTimeout(window._bbRespawn);clearTokens();found=0;if(
 /* ---------- teacher voice (same as Travel Boston): pick the most natural voice the phone has,
    speak calmly, and let a grown-up choose a voice from a list (saved on the device) ---------- */
 let voiceOn=true,voices=[],voiceSaved='';try{voiceOn=localStorage.getItem('bb_voiceOn')!=='0';voiceSaved=localStorage.getItem('bb_voice')||''}catch(_){}
-function voxScore(v){const n=v.name||'',l=(v.lang||'').replace('_','-');if(!/^en/i.test(l))return -1;let s=0;if(/^en-US/i.test(l))s+=30;else if(/^en-(GB|AU|CA|IE)/i.test(l))s+=18;else s+=10;
-  if(/premium/i.test(n))s+=60;if(/enhanced/i.test(n))s+=50;if(/natural|neural|online/i.test(n))s+=55;if(/siri/i.test(n))s+=45;if(/google/i.test(n))s+=28;
+function voxScore(v){const n=v.name||'',u=v.voiceURI||'',l=(v.lang||'').replace('_','-');if(!/^en/i.test(l))return -1;let s=0;if(/^en-US/i.test(l))s+=30;else if(/^en-(GB|AU|CA|IE)/i.test(l))s+=18;else s+=10;
+  const nu=n+' '+u;if(/premium/i.test(nu))s+=60;if(/enhanced/i.test(nu))s+=50;if(/natural|neural|online/i.test(nu))s+=55;if(/network/i.test(nu))s+=50;if(/-x-/i.test(nu))s+=8;if(/siri/i.test(n))s+=45;
+  if(/google/i.test(n)){s+=28;if(v.localService===false)s+=30}else if(v.localService===false)s+=12;
   if(/\b(ava|samantha|allison|zoe|susan|nicky|evan|joelle|noelle|aria|jenny|michelle|emma|libby|sonia|karen|serena|moira|tessa)\b/i.test(n))s+=22;
-  if(/compact|espeak|festival|pico/i.test(n))s-=30;if(/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|rocko|grandma|grandpa|shelley|sandy|flo|eddy|reed|deranged|hysterical|pipe)\b/i.test(n))s-=80;
-  if(v.localService)s+=4;return s}
-function rankVoices(){try{voices=speechSynthesis.getVoices().map(v=>({v,s:voxScore(v)})).filter(q=>q.s>=0).sort((a,b)=>b.s-a.s).map(q=>q.v)}catch(_){voices=[]}updVoiceChip()}
+  if(/compact|espeak|festival|pico|-local\b/i.test(nu))s-=30;if(/\b(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph|rocko|grandma|grandpa|shelley|sandy|flo|eddy|reed|deranged|hysterical|pipe)\b/i.test(n))s-=80;
+  return s}
+function rankVoices(){for(const k in VCH)delete VCH[k];try{voices=speechSynthesis.getVoices().map(v=>({v,s:voxScore(v)})).filter(q=>q.s>=0).sort((a,b)=>b.s-a.s).map(q=>q.v)}catch(_){voices=[]}updVoiceChip()}
 function curVoice(){return (voiceSaved&&voices.find(v=>v.voiceURI===voiceSaved||v.name===voiceSaved))||voices[0]||null}
 function shortName(v){const n=v.name.replace(/^(Microsoft|Google|Apple)\s+/,'');const m=n.match(/^(UK|US)\s+English(\s+(Female|Male))?/i);return m?m[0].replace(/English\s*/i,''):n.split(/[\s(]/)[0]}
 function updVoiceChip(){const el=$('voiceName');if(!el)return;const v=curVoice();el.textContent=!voiceOn?'Off':v?shortName(v):'Auto'}
 if('speechSynthesis' in window){rankVoices();try{speechSynthesis.addEventListener('voiceschanged',rankVoices)}catch(_){speechSynthesis.onvoiceschanged=rankVoices}setTimeout(rankVoices,800);setTimeout(rankVoices,3000)}
-function speak(s,force,onEnd){try{if((!voiceOn&&!force)||!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!voices.length)rankVoices();
-  const v=curVoice(),parts=(s.match(/[^.!?]+[.!?]*/g)||[s]).map(x=>x.trim()).filter(Boolean);
-  parts.forEach((txt,i)=>{const u=new SpeechSynthesisUtterance(txt);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';if(onEnd&&i===parts.length-1){u.onend=onEnd;u.onerror=onEnd}
-    u.rate=.9;u.pitch=/!$/.test(txt)?1.08:1.02;u.volume=1;speechSynthesis.speak(u)})}catch(_){}}
+/* speech: cleaned text, one sentence per utterance with short pauses, questions lift, cheers brighter,
+   each robot teacher keeps its own voice; references kept (Chrome GC bug), chunked (15 s bug), watchdog if onend never fires */
+const ISAND=/Android/i.test(navigator.userAgent);var SPQ=[],spGen=0,spWho=null,spKA=null,VCH={};
+function spClean(s){return String(s).replace(/\bDr\./g,'Doctor').replace(/\bvs\.?(?=\s)/gi,'or').replace(/Beep ?Boop/g,'Beep Boop').replace(/&/g,' and ').replace(/–|—/g,', ')
+  .replace(/\p{Extended_Pictographic}/gu,' ').replace(/[←-⇿⌀-⏿■-➿⬀-⯿️‍⃣]/g,' ').replace(/\s+([,.!?])/g,'$1').replace(/\s+/g,' ').trim()}
+function charVoice(who){const n=voices.length;if(!who)return{v:curVoice(),p:1.02,r:.9};const c=VCH[who];if(c&&c.n===n&&c.sv===voiceSaved)return c;let h=7;for(const ch of who)h=(h*31+ch.charCodeAt(0))>>>0;
+  let v=curVoice();if(!voiceSaved&&n){const top=voxScore(voices[0]);const good=voices.filter(q=>voxScore(q)>=top-25).slice(0,4);if(good.length)v=good[h%good.length]}
+  return VCH[who]={v,p:.95+(h%8)*.02,r:.86+((h>>4)%6)*.015,n,sv:voiceSaved}}
+function speakAs(who,s,force,onEnd){spWho=who;try{speak(s,force,onEnd)}finally{spWho=null}}
+function speak(s,force,onEnd){const gen=++spGen;let done=false;const fin=()=>{if(done)return;done=true;if(onEnd)try{onEnd()}catch(_){}};
+  try{if((!voiceOn&&!force)||!('speechSynthesis' in window))return;speechSynthesis.cancel();SPQ=[];if(!voices.length)rankVoices();
+    const who=spWho||(insideLab&&!opsOn&&typeof ROOMS!=='undefined'&&ROOMS[room]?room:null),cv=charVoice(who),txt=spClean(s);if(!txt){setTimeout(fin,30);return}
+    let parts=(txt.match(/[^.!?]+[.!?]*/g)||[txt]).map(x=>x.trim()).filter(Boolean);parts=parts.flatMap(q=>{if(q.length<=150)return[q];const o=[];let c='';for(const w of q.split(/(?<=,)\s+/)){if(c&&(c+' '+w).length>120){o.push(c);c=w}else c=c?c+' '+w:w}if(c)o.push(c);return o});let i=0;
+    const next=()=>{if(gen!==spGen)return;if(i>=parts.length){fin();return}const t0=parts[i++],u=new SpeechSynthesisUtterance(t0);if(cv.v){u.voice=cv.v;u.lang=cv.v.lang}else u.lang='en-US';
+      const q=/\?$/.test(t0),ch=/!$/.test(t0)&&(t0.length<36||/\b(yay|hooray|wow|woo|yes|great|super|bravo)\b/i.test(t0));u.rate=Math.min(1.1,cv.r+(ch?.07:0));u.pitch=Math.min(1.3,cv.p+(q?.09:0)+(ch?.07:0));u.volume=1;
+      let ended=false,wd=0;const go=()=>{if(ended)return;ended=true;clearTimeout(wd);if(gen!==spGen)return;if(i<parts.length)setTimeout(next,160);else fin()};
+      u.onend=go;u.onerror=go;wd=setTimeout(go,(t0.length*.085/u.rate+3)*1000);SPQ.push(u);speechSynthesis.speak(u)};
+    next();if(!ISAND&&!spKA)spKA=setInterval(()=>{try{if(speechSynthesis.speaking&&!speechSynthesis.paused){speechSynthesis.pause();speechSynthesis.resume()}}catch(_){}},10000)}catch(_){fin()}}
 function voicePanel(){let P=$('vpanel');if(!P){P=document.createElement('div');P.id='vpanel';P.innerHTML='<div><h3>&#128483;&#65039; Voice</h3><p id="vnote"></p><div id="vopts"></div><button id="vclose">Done</button></div>';document.body.appendChild(P);
     P.addEventListener('pointerdown',e=>e.stopPropagation());$('vclose').onclick=()=>P.classList.remove('show');
     $('vopts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=b.dataset.u;
+      if(u==='test'){speak('Hi! I am BeepBoop. Do you want to play with me? Hooray, let’s go!',true);return}
       if(u==='off'){voiceOn=false;try{speechSynthesis.cancel()}catch(_){}}else{voiceOn=true;voiceSaved=u;try{localStorage.setItem('bb_voice',u)}catch(_){}}
       try{localStorage.setItem('bb_voiceOn',voiceOn?'1':'0')}catch(_){}const vb=$('voice');if(vb)vb.setAttribute('aria-pressed',voiceOn);updVoiceChip();drawV();if(voiceOn)speak("Hi! I'm BeepBoop. Let's go explore!",true)}}
   function drawV(){rankVoices();const L=voices.slice(0,14),cur=curVoice(),O=$('vopts'),N=$('vnote');
     if(!L.length){O.innerHTML='<button data-u="off"'+(voiceOn?'':' class="on"')+'>&#128263; No voice</button>';N.innerHTML=('speechSynthesis' in window)?'This device did not list any voices yet. Close this, wait a moment and try again.':'The voice cannot talk inside this app window. Open BeepBoop in Chrome or Safari to hear it.<br><a class="vopen" href="'+location.href.split('#')[0]+'" target="_blank" rel="noopener">Open in browser</a>';return}
     N.textContent='Tap a voice to hear it. The one you tap last is saved. Better voices can be downloaded in the phone\'s own speech settings.';
-    O.innerHTML='<button data-u=""'+(voiceOn&&!voiceSaved?' class="on"':'')+'>&#11088; Best one (automatic)<small>'+L[0].name+'</small></button>'+L.map(v=>'<button data-u="'+v.voiceURI.replace(/"/g,'&quot;')+'"'+(voiceOn&&voiceSaved&&v===cur?' class="on"':'')+'>'+v.name+'<small>'+v.lang+(/premium|enhanced|natural|neural|siri/i.test(v.name)?' &middot; higher quality':'')+'</small></button>').join('')+'<button data-u="off"'+(voiceOn?'':' class="on"')+'>&#128263; Voice off</button>'}
+    O.innerHTML='<button data-u="test" style="background:#ffd23f">&#128266; Test voice<small>Hear how it sounds</small></button><button data-u=""'+(voiceOn&&!voiceSaved?' class="on"':'')+'>&#11088; Best one (automatic)<small>'+L[0].name+'</small></button>'+L.map(v=>'<button data-u="'+v.voiceURI.replace(/"/g,'&quot;')+'"'+(voiceOn&&voiceSaved&&v===cur?' class="on"':'')+'>'+v.name+'<small>'+v.lang+(/premium|enhanced|natural|neural|network|siri/i.test(v.name+' '+v.voiceURI)||(/google/i.test(v.name)&&v.localService===false)?' &middot; most natural':'')+'</small></button>').join('')+'<button data-u="off"'+(voiceOn?'':' class="on"')+'>&#128263; Voice off</button>'}
   drawV();P.classList.add('show')}
 const PRAISE=['Great job!','You found it!','Awesome!','Nice one!','Woo-hoo!','Way to go!','Yay!'],pick=a=>a[Math.random()*a.length|0];
 let actx=null;addEventListener('pointerdown',()=>{try{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(_){}},{capture:true});
@@ -3892,7 +3908,7 @@ body.court #cSwing,body.court #cStop{display:block}body.court .stick,body.court 
     {say:'Now skate the figure eight! Follow the glowing dots.',name:'Figure Eight',g:'∞'},
     {say:'You are an ice skating star! Keep skating through the stars!',name:'Skating Star!',g:'⭐'}];
   let L=-1,LT=0,sayT=0,glideT=0,fastSeen=false,stillT=0,collected=0,wasAir=false;
-  function lsn(i){L=i;LT=t;sayT=t;speak(steps[i].say,false);if(i>0){showCard({kind:'letter',glyph:steps[i-1].g,name:steps[i-1].name+'!',hex:'#2f7df6'});cardT=1.6;ding()}
+  function lsn(i){L=i;LT=t;sayT=t;speakAs('pip',steps[i].say,false);if(i>0){showCard({kind:'letter',glyph:steps[i-1].g,name:steps[i-1].name+'!',hex:'#2f7df6'});cardT=1.6;ding()}
     if(i===3){lit.fill(false);F8.forEach((_,k)=>dotM.setColorAt(k,cOff));dotM.instanceColor.needsUpdate=true;dotM.visible=true}else if(i===4){dotM.visible=false;SND.fanfare();puff(robot.position.x,robot.position.y,robot.position.z,30,2)}
     glideT=0;fastSeen=false;stillT=0}
   ANIM.push((dt,tt)=>{if(!W||W.id!=='moon'||insideLab)return;const P=robot.position,sp=Math.hypot(vel.x,vel.z);
@@ -3912,7 +3928,7 @@ body.court #cSwing,body.court #cStop{display:block}body.court .stick,body.court 
     const ddx=px-pip.position.x,ddz=pz-pip.position.z,dd=Math.hypot(ddx,ddz),st=Math.min(dd,3*dt);if(dd>.01){pip.position.x+=ddx/dd*st;pip.position.z+=ddz/dd*st}pip.rotation.y+=wrapA(face-pip.rotation.y)*Math.min(1,dt*4);
     pb.rotation.z=Math.sin(tt*2.2)*.12;pb.position.y=Math.abs(Math.sin(tt*4.4))*.03;
     // lesson logic
-    if(onIce&&L<0)lsn(0);if(L<0||L>=4)return;if(tt-sayT>14){sayT=tt;speak(steps[L].say,false)}
+    if(onIce&&L<0)lsn(0);if(L<0||L>=4)return;if(tt-sayT>14){sayT=tt;speakAs('pip',steps[L].say,false)}
     if(L===0){if(sp>2.0)glideT+=dt;if(glideT>1.2)lsn(1)}
     else if(L===1){if(spins>0&&spinT<0){spins=0;lsn(2)}}
     else if(L===2){if(sp>1.3)fastSeen=true;if(tt-LT>3&&sp<.2&&!goTo)stillT+=dt;else stillT=0;if(stillT>.6)lsn(3)}
