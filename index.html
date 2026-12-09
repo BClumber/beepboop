@@ -265,7 +265,7 @@ const fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1+5,z*2.1+3)*.28+vn(x*4.3+11,z*4.3+7)*.17;
 let HILL=1;
 var insideLab=false,camLk=null,_lk=null;let IX=3000,IZ=0,LHX=7,LHZ=5,ICEIL=3.6;var LCOL=[];
 function labSurf(x,z,r){const lx=x-IX,lz=z-IZ;if(Math.abs(lx)>LHX-.15-r||Math.abs(lz)>LHZ-.15-r)return 9;let s=0;for(const c of LCOL)if(Math.abs(lx-c.x)<=c.w/2+r&&Math.abs(lz-c.z)<=c.d/2+r&&c.h>s)s=c.h;return s}
-function terrainH(x,z,hill=HILL){if(insideLab&&x>2000)return 0;if(!hill)return 0;const dx=Math.max(0,Math.abs(x)-26),dz=Math.max(0,-18-z,z-36),k=sm(Math.min(1,Math.hypot(dx,dz)/18));
+function terrainH(x,z,hill=HILL){if(insideLab&&x>2000)return 0;if(!hill)return 0;const dx=Math.max(0,Math.abs(x)-26),dz=Math.max(0,-18-z,z-36);let dd=Math.hypot(dx,dz);if(hill===1.1)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-64),Math.max(0,38-z,z-94)));const k=sm(Math.min(1,dd/18));
   return k*hill*((fbm(x*.02,z*.02)-.45)*7+(vn(x*.2,z*.2)-.5)*.45)}
 const gGeo=new THREE.PlaneGeometry(440,440,200,200);gGeo.rotateX(-Math.PI/2);
 const gMat=new THREE.MeshStandardMaterial({map:regolith,roughness:1});
@@ -489,18 +489,18 @@ for(let i=0;i<120;i++){const r=.12+Math.random()**2.2*.9,m=new THREE.Mesh(new TH
     for(let zz=-60;zz<=90;zz+=22){const sd=rx>0?-1:1,l=new THREE.Group();put(l,cyl(.08,.1,5,10),mDark,0,2.5,0);put(l,B(1.6,.08,.1),mDark,-sd*.8,4.95,0);put(l,B(.5,.12,.3),mLamp,-sd*1.5,4.88,0);
       E.add(shad(grounded_(l,rx+sd*4.2,zz)))}}
   const carCols=[0xb3262a,0x23476e,0xdedede,0x2b2b2b,0x6f7a3f];
-  [[29.3,2,0],[32.7,24,Math.PI],[-29.3,14,0],[-32.7,-6,Math.PI],[32.7,46,Math.PI]].forEach(([x,z,r],i)=>{const c=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color:lin(carCols[i]),roughness:.3,metalness:.4,clearcoat:1,clearcoatRoughness:.1});
+  [[29.3,2,0],[32.7,24,Math.PI],[-29.3,14,0],[-32.7,-6,Math.PI],[32.7,100,Math.PI]].forEach(([x,z,r],i)=>{const c=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color:lin(carCols[i]),roughness:.3,metalness:.4,clearcoat:1,clearcoatRoughness:.1});
     put(c,rbox(1.85,.62,4.3,.18),paint,0,.62,0);put(c,rbox(1.6,.55,2.2,.2),mWin,0,1.18,-.2);put(c,rbox(1.62,.06,2,.03),paint,0,1.47,-.2);
     for(const sx of [-.86,.86])for(const sz of [-1.35,1.35])put(c,cyl(.34,.34,.24,18),mRubber,sx,.34,sz).rotation.z=Math.PI/2;
     for(const sx of [-.6,.6]){put(c,B(.3,.12,.04),mLamp,sx,.72,2.16);put(c,B(.3,.1,.04),std(0x000000,{emissive:lin(0xff2020),emissiveIntensity:1.5}),sx,.75,-2.16)}
     c.rotation.y=r;E.add(shad(grounded_(c,x,z)));COL.push({t:'box',x,z,w:2,d:4.4,h:te(x,z)+1.55,only:'earth'})});
   for(const [x,z] of [[-13,30],[13,32],[-15,-13],[14,-12],[10,-15]])E.add(shad(grounded_(tree(.9+Math.random()*.5,(x*7|0)&3),x,z,-.05)));
-  let n=0;while(n<70){const [x,z]=farSpot(28,130);if(Math.abs(Math.abs(x)-31)<15&&z>-22&&z<45)continue;E.add(shad(grounded_(tree(.8+Math.random()*.9,n),x,z,-.05)));n++}
+  let n=0;while(n<70){const [x,z]=farSpot(28,130);if(Math.abs(Math.abs(x)-31)<15&&z>-22&&z<45)continue;if(Math.abs(x)<80&&z>36&&z<108)continue;E.add(shad(grounded_(tree(.8+Math.random()*.9,n),x,z,-.05)));n++}
   const bl=new THREE.ConeGeometry(.016,.15,3);bl.translate(0,.075,0);
   const N=10000,inst=new THREE.InstancedMesh(bl,std(0xffffff,{roughness:1}),N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),eu=new THREE.Euler(),scv=new THREE.Vector3(),psv=new THREE.Vector3(),gc=new THREE.Color();
   const onCourse=(x,z)=>PADS.some(pd=>Math.hypot(x-pd.x,z-pd.z)<1.45)||COL.some(c=>!c.only&&(c.t==='box'?Math.abs(x-c.x)<c.w/2+.2&&Math.abs(z-c.z)<c.d/2+.2:c.t==='ramp'&&Math.abs(x-c.x)<c.w/2+.2&&z>c.z0-.2&&z<c.z1+.2));
   let k=0;while(k<N){const x=(Math.random()-.5)*72,z=-24+Math.random()*72;
-    if(Math.abs(Math.abs(x)-31)<4.5||onCourse(x,z)||((Math.abs(Math.abs(x)-21)<4.8||Math.abs(Math.abs(x)-41)<4.8)&&z>-14&&z<42))continue;
+    if(Math.abs(Math.abs(x)-31)<4.5||(z>41&&z<51)||(Math.abs(x)<5.2&&z>35)||onCourse(x,z)||((Math.abs(Math.abs(x)-21)<4.8||Math.abs(Math.abs(x)-41)<4.8)&&z>-14&&z<42))continue;
     eu.set((Math.random()-.5)*.5,Math.random()*6,(Math.random()-.5)*.5);q.setFromEuler(eu);const sc=.5+Math.random()*.7;scv.set(sc,sc*(.7+Math.random()*.8),sc);psv.set(x,te(x,z),z);
     m4.compose(psv,q,scv);inst.setMatrixAt(k,m4);gc.setHSL(.23+Math.random()*.07,.4+Math.random()*.2,.28+Math.random()*.14);inst.setColorAt(k,gc);k++}
   inst.receiveShadow=true;E.add(inst);
@@ -1102,7 +1102,7 @@ function setWorld(id){if(started&&W&&W.id===id)return;labHold=false;if(labSeq){l
   ON_GROUND.forEach(e=>e.o.position.y=terrainH(e.x,e.z)+e.off);
   skyMat.uniforms.top.value.copy(lin(W.top));skyMat.uniforms.hor.value.copy(lin(W.hor));scene.fog=new THREE.Fog(lin(W.hor),W.fog[0],W.fog[1]);
   if(!TEXN)TEXN={reg:normalFrom(regolith.image,4,26),grass:normalFrom(grass.image,2.5,45),deck:normalFrom(deck.image,2,100),candy:normalFrom(candyTex.image,1.2,60)};gMat.map=TEX[W.tex];gMat.normalMap=TEXN[W.tex];gMat.color.copy(lin(W.ground));gMat.needsUpdate=true;mRock.color.copy(lin(W.rock));dMat.color.copy(lin(W.dustC));
-  rocks.visible=W.id!=='zero';stars.visible=!!W.stars;sun.color.copy(lin(W.sun[0]));sun.intensity=W.sun[1];
+  rocks.visible=W.id!=='zero';rocks.children.forEach(r=>r.visible=!(W.id==='earth'&&Math.abs(r.position.x)<80&&r.position.z>34&&r.position.z<110));stars.visible=!!W.stars;sun.color.copy(lin(W.sun[0]));sun.intensity=W.sun[1];
   hemi.color.copy(lin(W.hemi[0]));hemi.groundColor.copy(lin(W.hemi[1]));hemi.intensity=W.hemi[2]*.55;mHab.color.copy(lin(W.hab));
   sunDisc.scale.setScalar(W.id==='mars'?10:16);
   planet.visible=!!W.planet;if(W.planet){planet.scale.setScalar(W.planet[0]);planet.position.set(W.planet[1],W.planet[2],W.planet[3])}
@@ -1455,9 +1455,9 @@ const sparkT={v:0};
 const LAB_COL=LCOL,LAB_STN=STN,SCOL=[],WSTN=[];const SX=6000,SZ=0,SHX=13,SHZ=9,SCEIL=5.2;
 let wsPuff=()=>{};let room='lab',offerRoom='lab',SHOP_DOOR=null,SHOP_PORTAL=null,shopExitFrame=null,wsHouse=null,gearOn=false,wsParty=0;const wsDone={};
 /* every walk-in room on Earth (wood shop + the three studios) is registered here: interior box, collisions, lessons, doors, lighting */
-const ROOMS={},ROOM_LIST=[];const DOGP={on:0,y:0,rx:0,ry:0,rz:0};let roomPts=()=>{},studioOutside=()=>{};
+const ROOMS={},ROOM_LIST=[];const DOGP={on:0,y:0,rx:0,ry:0,rz:0};let roomPts=()=>{},studioOutside=()=>{},LXframe=()=>{};
 function hideRooms(){for(const k in ROOMS)ROOMS[k].grp.visible=false}
-function earthDoors(){return W&&W.id==='earth'&&!opsOn?ROOM_LIST.filter(k=>ROOMS[k].door):[]}
+function earthDoors(){return W&&!opsOn?ROOM_LIST.filter(k=>ROOMS[k].door&&(ROOMS[k].world||'earth')===W.id):[]}
 function setRoom(r){room=r;const R=ROOMS[r];if(R){IX=R.X;IZ=R.Z;LHX=R.HX;LHZ=R.HZ;ICEIL=R.CEIL;LCOL=R.COL;STN=R.STN}else{IX=3000;IZ=0;LHX=7;LHZ=5;ICEIL=3.6;LCOL=LAB_COL;STN=LAB_STN}}
 function xDoor(){const R=ROOMS[room];return R?{x:R.X,z:R.Z-R.HZ+1.12,frame:R.exit}:{x:3000,z:-4.1,frame:labExitFrame}}
 function outDoor(r){return ROOMS[r]?ROOMS[r].door:LAB_DOORS[W.id]}
@@ -2717,6 +2717,699 @@ studioOutside=function(dt){if(!W||W.id!=='earth'||insideLab||opsOn)return;const 
     if(!labSeq||labSeq.D!==D){R.tease+=((near?.12:0)-R.tease)*Math.min(1,dt*2);setDoorOpen(D.frame,R.tease)}
     if(near&&!R.teaseSnd){R.teaseSnd=1;R.jingle()}if(d>10)R.teaseSnd=0}};
 roomPts=g=>PP.forEach(Q=>g.add(Q.pts));
+// ================= TOWN LEARNING BUILDINGS (Earth town, Mars, Zero-G, Zoo) =================
+// One generic builder: a config object makes the outside building (sign, roof icon, door with see-inside portal),
+// the inside room (walls, floor, props, a robot teacher) and its lessons. Lessons are data: say / pick / count / tap steps.
+const TAPN=['zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'];
+const EMC=new Map(),EMM=new Map(),EMF=new Map();
+const EMOFONT='"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+function emoTex(e){if(EMC.has(e))return EMC.get(e);const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font='104px '+EMOFONT;g.textAlign='center';g.textBaseline='middle';g.fillText(e,64,70);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;EMC.set(e,t);return t}
+const emoMat=e=>{if(!EMM.has(e))EMM.set(e,new THREE.SpriteMaterial({map:emoTex(e),transparent:true,toneMapped:false,fog:false}));return EMM.get(e)};
+const emoFlatM=e=>{if(!EMF.has(e))EMF.set(e,new THREE.MeshBasicMaterial({map:emoTex(e),transparent:true,alphaTest:.12,toneMapped:false,side:THREE.DoubleSide}));return EMF.get(e)};
+const PL1=new THREE.PlaneGeometry(1,1);
+function emoSp(par,e,x,y,z,s){const sp=new THREE.Sprite(emoMat(e));sp.position.set(x,y,z);sp.scale.set(s,s,1);par.add(sp);return sp}
+// ---- choice panel (big picture buttons the child taps) ----
+{const st=document.createElement('style');st.textContent=`#pick{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 58px);display:none;flex-direction:column;align-items:center;z-index:8;pointer-events:none}
+#pick.on{display:flex}#pickQ{background:rgba(255,253,246,.95);color:#1d2440;border-radius:18px;padding:5px 14px;font:800 16px/1.2 "Baloo 2",system-ui,sans-serif;max-width:92vw;text-align:center;margin-bottom:8px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+#pickQ b{display:block;font-size:46px;line-height:1.1;font-family:${EMOFONT}}#pickR{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;pointer-events:auto;max-width:96vw}
+#pickR button{width:110px;height:118px;border-radius:24px;border:5px solid #fff;background:#fffdf6;box-shadow:0 8px 20px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 15px/1.1 "Baloo 2",system-ui,sans-serif;color:#1d2440;touch-action:manipulation;padding:2px;transition:transform .15s,opacity .3s}
+#pickR button i{font-style:normal;font-size:56px;line-height:1.08;font-family:${EMOFONT}}#pickR button:active{transform:scale(.94)}
+#pickR button.ok{background:#4cd964;border-color:#1f8f49;color:#fff;transform:scale(1.1)}#pickR button.no{opacity:.35;animation:pkShake .45s}#pickR button.hint{animation:pkGlow .9s infinite}
+#pickR button.one{width:156px;height:156px;border-radius:50%}#pickR button.one i{font-size:86px}#pickN{margin-top:8px;font:800 30px "Baloo 2",system-ui;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);letter-spacing:3px}
+@keyframes pkShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}@keyframes pkGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.95)}50%{box-shadow:0 0 0 14px rgba(255,210,63,0)}}
+body.ops #pick{display:none!important}@media (orientation:landscape) and (max-height:430px){#pickR button{width:88px;height:92px}#pickR button i{font-size:42px}#pickQ b{display:none}}`;document.head.appendChild(st);
+  const d=document.createElement('div');d.id='pick';d.innerHTML='<div id="pickQ"></div><div id="pickR"></div><div id="pickN"></div>';document.body.appendChild(d)}
+const LX={st:null,m:null,R:null};window.__LX=LX;
+function optParse(s){if(typeof s!=='string')return s;const m=s.match(/^(\S+)\s*(.*)$/);let lab=m[2],bg='',sz=1;lab=lab.replace(/#([0-9a-f]{6})/i,(_,h)=>{bg='#'+h;return''}).replace(/@([\d.]+)/,(_,v)=>{sz=+v;return''}).trim();return{e:m[1],l:lab,bg,sz}}
+function panelOpen(R,St,m){LX.st=St;LX.m=m;LX.R=R;const P=$('pick'),Q=$('pickQ'),Rw=$('pickR');P.classList.add('on');
+  Q.innerHTML=(m.s?'<b>'+m.s+'</b>':'')+(m.pick||m.count||m.tap);Rw.innerHTML='';$('pickN').textContent='';
+  const opts=m.pick?m.o.map(optParse):[optParse(m.e+' '+(m.w||(m.count?'Tap!':'Tap!')))];
+  opts.forEach((o,i)=>{const b=document.createElement('button');if(!m.pick)b.className='one';b.innerHTML='<i>'+o.e+'</i>'+(o.l||'');if(o.bg){b.style.background=o.bg;b.style.color='#fff';b.style.textShadow='0 1px 3px rgba(0,0,0,.5)'}
+    if(o.sz!==1)b.querySelector('i').style.fontSize=(o.sz*56|0)+'px';b.addEventListener('pointerdown',e=>{e.stopPropagation()});b.addEventListener('click',e=>{e.stopPropagation();lxAnswer(i,b)});Rw.appendChild(b)});
+  if(m.count)lxDots(St,m)}
+function lxDots(St,m){$('pickN').textContent='●'.repeat(St.got)+'○'.repeat(Math.max(0,m.n-St.got))}
+function panelClose(){$('pick').classList.remove('on');LX.st=LX.m=LX.R=null}
+function panelHint(m){const bs=$('pickR').children,a=Array.isArray(m.a)?m.a:[m.a||0];for(let i=0;i<bs.length;i++)if(a.includes(i))bs[i].classList.add('hint')}
+const PRAISE=['Great job!','Yes! You did it!','Super!','Hooray! You got it!','Wonderful!','You are so smart!'];
+function lxPraise(St,m,extra){const R=LX.R;SND.chime();St.ph='done';St.cheer=t+2;dogHop(2.4);if(R){const T=R.T;wsPuff(T.S.x,1.9,T.S.z,40,2,1.3)}
+  const txt=(m.yes||PRAISE[(Math.random()*PRAISE.length)|0]);St.adv=t+1.4+txt.length*.065;const si=St.si;speak(txt,false,()=>{if(St.ph==='done'&&St.si===si)St.adv=Math.min(St.adv,t+.3)});St.pcl=t+1.0}
+function lxAnswer(i,btn){const St=LX.st,m=LX.m,R=LX.R;if(!St||St.ph!=='ask'||!R)return;St.q0=t;
+  if(m.pick){const ok=Array.isArray(m.a)?m.a.includes(i):i===(m.a||0);const o=optParse(m.o[i]);
+    if(ok){btn.classList.add('ok');stageShow(R,St,o.e);if(m.ok)m.ok(St,R.H,i);lxPraise(St,m)}
+    else{btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');St.wrong++;tone(330,250,.18,'sine',.06);R.T.tiltT=t+1.2;
+      speak(m.no||(o.l?'Hmm, that is the '+o.l.toLowerCase()+'. Try again!':'Hmm, not that one. Try again!'));if(St.wrong>=2)panelHint(m)}}
+  else if(m.count){St.got++;tone(520+St.got*60,520+St.got*60,.12,'triangle',.07);speak(TAPN[St.got]||String(St.got),false);stageAdd(R,St,m.e,St.got,m.n);St.clapT=t;if(m.on)m.on(St.got,St,R.H);lxDots(St,m);
+    btn.style.transform='scale(1.12)';setTimeout(()=>{btn.style.transform=''},140);if(St.got>=m.n){btn.classList.add('ok');St.ph='wait';St.adv=t+.9}}
+  else if(m.tap){St.got++;St.clapT=t;tone(110,55,.2,'sine',.18);R.bigK=1;if(m.on)m.on(St.got,St,R.H);btn.style.transform='scale(1.15)';setTimeout(()=>{btn.style.transform=''},120);if(St.got>=m.n){btn.classList.add('ok');St.ph='wait';St.adv=t+.5}}}
+// ---- stage: a little display table next to the teacher; pictures pop up there ----
+function stagePos(St,dx,dy,dz){const fx=St.tx-St.x,fz=St.tz-St.z,l=Math.hypot(fx,fz)||1,ux=fx/l,uz=fz/l;return [St.sx+(-uz)*dx+ux*dz,dy,St.sz+ux*dx+uz*dz]}
+function stageShow(R,St,e){const b=R.big;b.material.map=emoTex(e);b.material.needsUpdate=true;const p=stagePos(St,0,1.72,0);b.position.set(p[0],p[1],p[2]);b.visible=true;R.bigT=t}
+function stageAdd(R,St,e,i,n){const q=R.pool[(i-1)%R.pool.length];q.material.map=emoTex(e);q.material.needsUpdate=true;const per=n>5?5:n,row=Math.floor((i-1)/per),col=(i-1)%per,sp=Math.min(.22,.9/per);
+  const p=stagePos(St,(col-(per-1)/2)*sp,1.02+row*.24,0);q.position.set(p[0],p[1],p[2]);q.visible=true;q.userData.t0=t;q.userData.s=Math.min(.24,sp*1.05)}
+function stageClear(R){R.big.visible=false;R.pool.forEach(q=>q.visible=false)}
+// ---- lesson stepping ----
+const TCH={};   // small pose helpers per room teacher
+function lessonUpd(R,St,dt,tt){const act=isAct(St);if(!act){if(St._ls!==undefined){St._ls=undefined;St.hold=false;St.ph=null;if(LX.st===St)panelClose();stageClear(R);if(St.L.end)St.L.end(St,R.H)}return}
+  const T=R.T,P=T.P,A0=T.A0,A1=T.A1,si=St.si,m=St.meta[si];P.x=St.px;P.z=St.pz;P.face=Math.atan2(St.x-St.px,St.z-St.pz);P.v=2.2;DOGP.on=1;
+  if(St._ls!==si){St._ls=si;St.hold=false;St.ph=null;if(LX.st===St)panelClose();if(si===0){stageClear(R);if(St.L.start)St.L.start(St,R.H)}
+    if(m.s&&!m.pick)stageShow(R,St,m.s);if(m.fx)m.fx(St,R.H,R);
+    if(m.pick||m.count||m.tap){St.hold=true;St.ph='ask';St.q0=tt;St.rep=0;St.wrong=0;St.got=0;St.bp=0;St.bn=-1;if(m.count||m.tap){R.pool.forEach(q=>q.visible=false)}panelOpen(R,St,m);if(m.tap&&m.s)stageShow(R,St,m.s)}}
+  if(St.ph==='ask'&&tt-St.q0>(St.rep?14:10)&&St.rep<2){St.rep++;St.q0=tt;speak(m.re||(m.pick||m.count||m.tap));if(St.rep===2&&m.pick)panelHint(m)}
+  if(St.ph==='wait'&&tt>St.adv){lxPraise(St,m)}
+  if(St.ph==='done'){if(St.pcl&&tt>St.pcl&&LX.st===St){panelClose();St.pcl=0}if(tt>St.adv){St.ph=null;St.hold=false;if(LX.st===St)panelClose();St.si++;St.stT=0;St.spoke=false}}
+  if(m.tap&&(St.ph==='ask')){if(beat(St,dt,m.bpm||76)){tone(95,50,.18,'sine',.12);R.bigK=Math.max(R.bigK||0,.7)}const bs=$('pickR').firstChild;if(bs&&!bs.style.transform)bs.querySelector('i').style.transform='scale('+(1+.18*Math.pow(1-St.bf,3)).toFixed(3)+')'}
+  // teacher body language
+  if(St.cheer&&tt<St.cheer){P.arms=WAVE2;P.y=Math.abs(Math.sin(tt*8))*.14;DOGP.ry=Math.sin(tt*9)*.25;DOGP.y=Math.abs(Math.sin(tt*8))*.03}
+  else if(St.clapT&&tt-St.clapT<.35){const k=(tt-St.clapT)/.35,tog=k<.4;A0.set(tog?-.04:-.3,1.02,.34);A1.set(tog?.04:.3,1.02,.34);P.arms=T.AA;P.y=.03*(1-k)}
+  else if(St.ph==='ask'){A1.set(.22,1.12+Math.sin(tt*3)*.04,.46);P.arms=T.AR;P.tilt=T.tiltT>tt?Math.sin(tt*6)*.18:Math.sin(tt*1.6)*.1}
+  else if(m.act&&TCH[m.act])TCH[m.act](T,St,tt,R);
+  else{const k=tt*4.2;A0.set(-.36,.92+Math.sin(k)*.07,.2+Math.sin(k*.7)*.05);A1.set(.36,.92+Math.sin(k+1.7)*.07,.2);P.arms=T.AA;P.tilt=Math.sin(tt*1.3)*.08}
+  if(m.upd)m.upd(dt,St,R.H,tt)}
+TCH.wave=(T,St,tt)=>{T.P.arms=WAVE1};TCH.cheer=(T,St,tt)=>{T.P.arms=WAVE2;T.P.y=Math.abs(Math.sin(tt*6))*.1};
+TCH.point=(T,St,tt)=>{const s=-1;T.A1.set(.5,1.3,.25);T.P.arms=T.AR};
+TCH.nose=(T,St,tt)=>{T.A1.set(.05,1.32,.22);T.P.arms=T.AR};TCH.ear=(T,St,tt)=>{T.A0.set(-.24,1.38,.02);T.A1.set(.24,1.38,.02);T.P.arms=T.AA};
+TCH.scrub=(T,St,tt)=>{const s=Math.sin(tt*14)*.08;T.A0.set(-.05+s,1.0,.32);T.A1.set(.05-s,1.0,.34);T.P.arms=T.AA;DOGP.rz=Math.sin(tt*14)*.05};
+TCH.bow=(T,St,tt)=>{T.P.bend=.4*Math.sin(Math.min(1,(St.stT||0)/1.4)*Math.PI);DOGP.rx=.25*Math.sin(Math.min(1,(St.stT||0)/1.4)*Math.PI)};
+TCH.jump=(T,St,tt)=>{const ph=(St.stT%1)/1;T.P.y=Math.max(0,Math.sin(ph*Math.PI))*.3;T.A0.set(-.4,1.55,.05);T.A1.set(.4,1.55,.05);T.P.arms=T.AA;const n=Math.floor(St.stT);if(St.jn!==n){St.jn=n;dogHop(2.6)}};
+TCH.spin=(T,St,tt)=>{const k=EZ.io(Math.min(1,(St.stT||0)/1.6));T.P.spin=TAU*k;DOGP.ry=TAU*k;T.A0.set(-.3,1.6,.05);T.A1.set(.3,1.6,.05);T.P.arms=T.AA};
+TCH.sneeze=(T,St,tt)=>{T.A1.set(.02,1.3,.2);T.P.arms=T.AR;const k=St.stT||0;if(k>1&&k<1.4){T.P.bend=.3;DOGP.rx=.2}};
+TCH.float=(T,St,tt)=>{T.P.y=.25+Math.sin(tt*1.5)*.12;T.P.sway=Math.sin(tt*.9)*.15;T.A0.set(-.55,1.2,.05);T.A1.set(.55,1.2,.05);T.P.arms=T.AA;DOGP.y=.08+Math.sin(tt*1.5+1)*.06;DOGP.rz=Math.sin(tt*.8)*.1};
+// ---- parsing a lesson config into a room station ----
+const SLOTS={4:[[-4,-1.5],[4,-1.5],[-4,2.2],[4,2.2]],5:[[-5,-1.5],[0,-1.5],[5,-1.5],[-2.6,2.2],[2.6,2.2]],6:[[-5,-1.5],[0,-1.5],[5,-1.5],[-5,2.2],[0,2.2],[5,2.2]],3:[[-4,-1.5],[4,-1.5],[0,2.2]]};
+function addLessons(R,K,list){const sl=SLOTS[list.length]||SLOTS[6];list.forEach((L,i)=>{const [x,z]=sl[i],tz=z+1.85,steps=[],meta=[];
+    for(const it of L.items){if(typeof it==='string'){steps.push([1.4,it]);meta.push({})}else{steps.push([it.t||1.2,it.say||it.pick||it.count||it.tap]);meta.push(it)}}
+    const ux=0,uz=1;const St={x,z,tx:x+.05,tz,name:L.n,glyph:L.g,hex:L.h,c:L.c,steps,meta,L,px:x-.42,pz:tz+.1,sx:x+.55,sz:tz+.35,lh:1.2,ch:2.45,cd:Math.min(1.85+3.0,tz+R.HZ-.6),upd(dt,S2,tt){lessonUpd(R,S2,dt,tt)},reset(){this._ls=undefined;this.hold=false;this.ph=null;this.cheer=0;this.clapT=0}};
+    // display table under the stage
+    K.cyl(.34,.3,.05,0xffffff,St.sx,.8,St.sz);K.cyl(.05,.07,.8,0x8a93a6,St.sx,.4,St.sz);K.cyl(.22,.22,.03,0x8a93a6,St.sx,.015,St.sz);rc(R,St.sx,St.sz,.72,.72,.85);
+    rstn(R,St)})}
+// stnRun waits while a lesson step is holding for the child's answer
+{const _sr=stnRun;stnRun=function(st,dt){if(st.hold){if(!st.spoke){st.spoke=true;st.sdone=false;const s=st.steps[st.si];speak(s[1],false)}return}return _sr(st,dt)}}
+// ---- builders ----
+const tBM=new Map();
+function MSo(c,o){return MS(c,o)}
+function kit(R){const S=R.S,G=R.grp;const mk=(geo,col,x,y,z,o={})=>{const m=new THREE.Mesh(geo,typeof col==='number'?MS(col,o.m):col);m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;(o.par||(o.dyn?G:S)).add(m);return m};
+  const K={box:(w,h,d,c,x,y,z,o)=>mk(B(w,h,d),c,x,y,z,o),rbox:(w,h,d,r,c,x,y,z,o)=>mk(rbox(w,h,d,r),c,x,y,z,o),cyl:(r1,r2,h,c,x,y,z,o)=>mk(cyl(r1,r2,h,18),c,x,y,z,o),sph:(r,c,x,y,z,o)=>mk(new THREE.SphereGeometry(r,18,12),c,x,y,z,o),
+    tor:(r,tb,c,x,y,z,o)=>mk(new THREE.TorusGeometry(r,tb,8,24),c,x,y,z,o),cone:(r,h,c,x,y,z,o)=>mk(new THREE.ConeGeometry(r,h,18),c,x,y,z,o),
+    flat:(e,x,y,z,s,o={})=>{const m=new THREE.Mesh(PL1,emoFlatM(e));m.scale.set(s,s,1);m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;(o.par||(o.dyn?G:S)).add(m);return m},
+    emo:(e,x,y,z,s,par)=>emoSp(par||G,e,x,y,z,s),col:(x,z,w,d,h)=>rc(R,x,z,w,d,h),
+    plane:(w,h,mat,x,y,z,o={})=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;(o.par||(o.dyn?G:S)).add(m);return m},
+    // a shelf unit against a wall, rows of pictures on it
+    shelf:(x,z,w,ry,rows,c=0xd9a86a)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;S.add(g);const m=MS(c,{roughness:.6});mk(B(w,2.1,.5),m,0,1.05,-.2,{par:g}).scale.set(1,1,.1);
+      for(let r=0;r<4;r++)mk(B(w,.05,.5),m,0,.25+r*.55,0,{par:g});for(const s of [-1,1])mk(B(.05,2.1,.5),m,s*w/2,1.05,0,{par:g});
+      rows.forEach((row,r)=>{const L=[...row];const n=Math.max(1,Math.floor(w/.32));for(let i=0;i<n;i++){const e=L[i%L.length];const q=new THREE.Mesh(PL1,emoFlatM(e));q.scale.set(.3,.3,1);q.position.set(-w/2+.2+i*(w-.4)/Math.max(1,n-1),.25+r*.55+.17,.08);g.add(q)}});
+      const sw=Math.abs(Math.sin(ry))>.5;rc(R,x,z,sw?.6:w,sw?w:.6,2.1);return g},
+    counter:(x,z,w,d,h,c,top,o={})=>{mk(B(w,h,d),c,x,h/2,z,o);mk(B(w+.08,.06,d+.08),top||0xffffff,x,h+.03,z,o);rc(R,x,z,o.ry?d:w,o.ry?w:d,h+.05)},
+    plant:(x,z,s=1)=>{mk(cyl(.2*s,.15*s,.35*s,12),0xc86b3c,x,.175*s,z);for(let i=0;i<5;i++){const a=i*1.26;const l=mk(new THREE.SphereGeometry(.16*s,10,8),0x3f9a3a,x+Math.cos(a)*.12*s,.5*s+(i%2)*.12*s,z+Math.sin(a)*.12*s);l.scale.set(1,1.4,1)}rc(R,x,z,.45*s,.45*s,.9*s)},
+    poster:(e,x,y,z,ry,s=.8,bg=0xffffff)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;S.add(g);mk(B(s+.12,s+.12,.03),bg,0,0,0,{par:g});const q=new THREE.Mesh(PL1,emoFlatM(e));q.scale.set(s,s,1);q.position.z=.02;g.add(q);return g}};
+  return K}
+function wallTex(c1,c2,emos,band){return cvTex(1024,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.globalAlpha=.16;g.fillStyle='#ffffff';for(let x=0;x<w;x+=64)g.fillRect(x,0,26,h);g.globalAlpha=1;
+  g.font='54px '+EMOFONT;g.textAlign='center';g.textBaseline='middle';const L=[...emos];for(let i=0;i<8;i++){g.globalAlpha=.9;g.fillText(L[i%L.length],64+i*128,92+(i%2)*26)}g.globalAlpha=1;
+  g.fillStyle=band||'#3a3f58';g.fillRect(0,h-34,w,34);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,h-38,w,4)})}
+function floorTex(kind,c1,c2){return cvTex(512,512,(g,w,h)=>{if(kind==='check'){const n=8,s=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=(i+j)%2?c1:c2;g.fillRect(i*s,j*s,s,s)}}
+  else if(kind==='tile'){g.fillStyle=c1;g.fillRect(0,0,w,h);g.strokeStyle=c2;g.lineWidth=5;for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,h);g.stroke();g.beginPath();g.moveTo(0,i*64);g.lineTo(w,i*64);g.stroke()}}
+  else if(kind==='dots'){g.fillStyle=c1;g.fillRect(0,0,w,h);g.fillStyle=c2;for(let i=0;i<8;i++)for(let j=0;j<8;j++){g.beginPath();g.arc(32+i*64+(j%2)*32,32+j*64,9,0,TAU);g.fill()}}
+  else{g.fillStyle=c1;g.fillRect(0,0,w,h);for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?c2:'rgba(255,255,255,.08)';g.fillRect(Math.random()*w,Math.random()*h,3,3)}}},[4,3])}
+// hats and badges for teachers
+function dress(T,list,col){const b=T.b,H=b.head;const m=(geo,c,x,y,z,par)=>{const o=new THREE.Mesh(geo,typeof c==='number'?MS(c,{roughness:.5}):c);o.position.set(x,y,z);(par||H).add(o);return o};
+  for(const k of list){if(k==='chef'){m(cyl(.13,.11,.2,16),0xffffff,0,.33,0);for(let i=0;i<5;i++)m(new THREE.SphereGeometry(.08,10,8),0xffffff,Math.cos(i*1.26)*.07,.45,Math.sin(i*1.26)*.07)}
+    else if(k==='cap'){const c=m(new THREE.SphereGeometry(.17,16,10,0,TAU,0,Math.PI/2),col,0,.22,0);m(B(.2,.02,.14),col,0,.23,.17)}
+    else if(k==='mirror'){m(new THREE.TorusGeometry(.18,.012,6,24),0xdddddd,0,.17,0).rotation.x=Math.PI/2;m(cyl(.06,.06,.012,16),MS(0xe8eef5,{metalness:.8,roughness:.15}),0,.27,.13).rotation.x=Math.PI/2}
+    else if(k==='cross'){m(B(.12,.035,.01),0xe53935,0,.95,.145,b.body);m(B(.035,.12,.01),0xe53935,0,.95,.145,b.body)}
+    else if(k==='bow'){for(const s of [-1,1])m(new THREE.ConeGeometry(.04,.07,8),col,s*.035,1.0,.15,b.body).rotation.z=-s*Math.PI/2;m(new THREE.SphereGeometry(.018,8,6),col,0,1.0,.155,b.body)}
+    else if(k==='apron'){m(B(.36,.36,.02),col,0,.74,.15,b.body)}
+    else if(k==='glasses'){for(const s of [-1,1])m(new THREE.TorusGeometry(.045,.008,6,16),0x222222,s*.06,.12,.16);m(B(.03,.008,.008),0x222222,0,.125,.16)}
+    else if(k==='flower'){const f=new THREE.Mesh(PL1,emoFlatM('\u{1F338}'));f.scale.set(.18,.18,1);f.position.set(.12,.27,.05);H.add(f)}
+    else if(k==='helmet'){m(new THREE.SphereGeometry(.24,18,12),new THREE.MeshStandardMaterial({color:0xccefff,transparent:true,opacity:.28,roughness:.05}),0,.11,0)}
+    else if(k==='space'){m(B(.3,.3,.12),0xeeeeee,0,.8,-.2,b.body);m(new THREE.SphereGeometry(.24,18,12),new THREE.MeshStandardMaterial({color:0xccefff,transparent:true,opacity:.25,roughness:.05}),0,.11,0)}
+    else if(k==='bag'){m(B(.22,.2,.08),col,.2,.6,.12,b.body)}
+    else if(k==='hard'){m(new THREE.SphereGeometry(.17,16,10,0,TAU,0,Math.PI/2),0xffc400,0,.22,0);m(cyl(.21,.21,.02,18),0xffc400,0,.23,0)}
+    else if(k==='safari'){m(cyl(.24,.24,.02,18),0xc8a66a,0,.23,0);m(cyl(.13,.15,.12,16),0xc8a66a,0,.3,0)}}}
+// a whole learning building: room + teacher + props + lessons (+ exterior via townHouse)
+let TOWN_I=0;const TOWN=[];
+function learnRoom(o){const i=TOWN_I++;const R=mkRoom(o.key,{X:18000+3000*(i%6),Z:3000*Math.floor(i/6),HX:o.HX||8,HZ:o.HZ||6,CEIL:o.CEIL||4.2,name:o.name,btn:o.btn||('ENTER '+o.name.toUpperCase()),light:o.light||[0xfff8f0,0xb0a898,1.05],
+    hex:o.hex,trGlyph:o.glyph,trophy:o.trophy,welcome:o.welcome,cheer:o.cheer});R.world=o.world||'earth';R.grp.position.z=R.Z;R.town=o;TOWN.push(R);
+  shell(R,{floor:new THREE.MeshStandardMaterial({map:floorTex(o.floor[0],o.floor[1],o.floor[2]),roughness:.55}),wall:new THREE.MeshStandardMaterial({map:wallTex(o.wall[0],o.wall[1],o.wall[2],o.wall[3]),roughness:.85}),trim:o.trim,ceil:o.ceil||0xf6f4f0,door:o.doorCol||o.trim});
+  const K=kit(R);R.K=K;
+  const T=teacher(R,0,.6,o.tcol);dress(T,o.dress||[],o.dcol||0x333333);R.T.tiltT=0;
+  R.pool=[];for(let k=0;k<10;k++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:emoTex('⭐'),transparent:true,toneMapped:false,fog:false,depthWrite:false}));s.visible=false;s.renderOrder=3;R.grp.add(s);R.pool.push(s)}
+  R.big=new THREE.Sprite(new THREE.SpriteMaterial({map:emoTex('⭐'),transparent:true,toneMapped:false,fog:false,depthWrite:false}));R.big.visible=false;R.big.renderOrder=4;R.grp.add(R.big);
+  R.H=o.props?o.props(R,K)||{}:{};
+  addLessons(R,K,o.lessons);starPop(R);
+  R.amb=(dt,tt)=>{if(R.starStep)R.starStep();if(R.big.visible){const k=EZ.back?EZ.back(Math.min(1,(tt-R.bigT)/.5)):1;R.bigK=Math.max(0,(R.bigK||0)-dt*3);const s=.62*k*(1+.25*R.bigK);R.big.scale.set(s,s,1);R.big.position.y+=(1.72+Math.sin(tt*2.4)*.05-R.big.position.y)*Math.min(1,dt*6)}
+    R.pool.forEach(q=>{if(!q.visible)return;const k=Math.min(1,(tt-q.userData.t0)/.35),s=q.userData.s*(k<1?EZ.back?EZ.back(k):k:1);q.scale.set(s,s,1)});if(o.amb)o.amb(dt,tt,R.H,R)};
+  R.onEnter=()=>{T.waveT=3;T.S.x=T.home.x;T.S.z=T.home.z;stageClear(R);if(o.onEnter)o.onEnter(R.H)};R.idle=(P,tt)=>{P.tilt=Math.sin(tt*1.7)*.12;P.sway=Math.sin(tt*1.1)*.03};
+  bakeTo(R.S,R.grp);if(o.out)townHouse(R,o.out);return R}
+// ---- outside building ----
+function townSign(txt,c1,c2,e){return bigSign(txt,c1,c2,e?(g,x,y)=>{g.font='118px '+EMOFONT;g.textAlign='center';g.textBaseline='middle';g.fillText(e,x,y+6)}:null)}
+const doorTexC=new Map();function doorPanelTex(c){if(doorTexC.has(c))return doorTexC.get(c);const t=cvTex(128,256,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillStyle=c;g.fillRect(0,h*.74,w,h*.06);g.fillRect(0,0,w,6);
+  g.fillStyle='#9fd8ff';g.beginPath();g.arc(w/2,h*.33,w*.3,0,TAU);g.fill();g.strokeStyle=c;g.lineWidth=7;g.stroke();g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.arc(w/2-10,h*.3,w*.08,0,TAU);g.fill()});doorTexC.set(c,t);return t}
+function townHouse(R,o){const wid=R.world;const hill=(WORLDS.find(w=>w.id===wid)||{}).hills||0,WW=o.w||9,WD=o.d||7,WH=o.h||4.6;const g=new THREE.Group();g.position.set(o.x,terrainH(o.x,o.z,hill),o.z);g.rotation.y=o.ry||0;DECOR[wid].add(g);R.house=g;
+  const S=new THREE.Group(),mW=MS(o.wall,{roughness:.7}),mT=MS(o.trim,{roughness:.45}),mT2=MS(o.trim2||o.trim,{roughness:.45}),mWin=MB(o.win||0xbfe6ff),mDk=MS(0x5b6068,{roughness:.8});
+  dy(S,B(WW,WH,WD),mW,0,WH/2,0);dy(S,B(WW+.24,.3,WD+.24),mT,0,WH+.15,0);dy(S,B(WW+.2,.36,WD+.2),mDk,0,.18,0);
+  // windows: big shop windows either side of the door, pictures inside
+  const wy=1.75,ww=Math.min(2.4,(WW-3.4)/2-.3);for(const s of [-1,1]){const x=s*(1.7+ww/2+.25);dy(S,B(ww+.22,1.7,.1),mT2,x,wy,WD/2+.03);dy(S,new THREE.PlaneGeometry(ww,1.48),mWin,x,wy,WD/2+.085);
+    if(o.winE){const L=[...o.winE];for(let k=0;k<2;k++){const q=dy(S,PL1,emoFlatM(L[(k+(s>0?1:0))%L.length]),x+(k-.5)*ww*.5,wy-.15,WD/2+.09);q.scale.set(.62,.62,1)}}
+    if(o.awn){const a=dy(S,B(ww+.5,.08,1.1),MS(o.awn,{roughness:.6}),x,wy+1.15,WD/2+.5);a.rotation.x=.35}}
+  // sign over the door
+  const tex=townSign(o.sign,o.c1,o.c2,o.e),mS=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});const sy=Math.min(WH-.55,3.45);dy(S,B(Math.min(WW-.4,7.2),1.25,.14),mT,0,sy,WD/2+.1);dy(S,new THREE.PlaneGeometry(Math.min(WW-.4,7.2),1.25),mS,0,sy,WD/2+.171);
+  // roofs
+  const rf=o.roof||'flat',mR=MS(o.roofC||o.trim,{roughness:.6});
+  if(rf==='gable'){const sh=new THREE.Shape();sh.moveTo(-WD/2-.3,0);sh.lineTo(WD/2+.3,0);sh.lineTo(0,2);sh.closePath();const gg=new THREE.ExtrudeGeometry(sh,{depth:WW+.4,bevelEnabled:false});gg.translate(0,0,-(WW+.4)/2);const r=dy(S,gg,mR,0,WH+.3,0);r.rotation.y=Math.PI/2}
+  else if(rf==='dome'){const d=dy(S,new THREE.SphereGeometry(Math.min(WW,WD)*.42,24,12,0,TAU,0,Math.PI/2),mR,0,WH+.3,0)}
+  else if(rf==='tower'){dy(S,B(2.4,2.2,2.4),mW,WW/2-1.6,WH+1.4,-WD/2+1.6);dy(S,new THREE.ConeGeometry(1.9,1.6,4),mR,WW/2-1.6,WH+3.3,-WD/2+1.6).rotation.y=Math.PI/4}
+  else if(rf==='saw'){for(let k=0;k<3;k++){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(WD/3,0);sh.lineTo(WD/3,1.1);sh.closePath();const gg=new THREE.ExtrudeGeometry(sh,{depth:WW,bevelEnabled:false});gg.translate(-WD/2+k*WD/3,0,-WW/2);dy(S,gg,mR,0,WH+.3,0).rotation.y=Math.PI/2}}
+  else{for(let k=0;k<6;k++)dy(S,B(WW/6-.06,.22,.08),k%2?mT:mT2,-WW/2+WW/12+k*WW/6,WH+.41,WD/2+.08)}
+  if(o.cols)for(const s of [-1,1])for(const k of [1.5,3.4]){dy(S,cyl(.22,.25,WH-.2,14),MS(0xf4f0e6,{roughness:.5}),s*k,(WH-.2)/2+.1,WD/2+.55)}
+  if(o.cols){dy(S,B(WW+.2,.4,1.4),MS(0xf4f0e6,{roughness:.5}),0,WH+.1,WD/2+.5)}
+  // door frame (static) + two sliding panels
+  const W2=2.4,H=2.5,dz=WD/2+.02;dy(S,B(W2+.05,H+.03,.03),MB(0x141a2a),0,H/2,dz-.06);for(const s of [-1,1])dy(S,B(.18,H+.25,.16),mT2,s*(W2/2+.09),(H+.25)/2,dz);dy(S,B(W2+.54,.24,.16),mT2,0,H+.12,dz);
+  dy(S,B(W2+1.4,.12,1.6),mDk,0,.06,dz+.8);if(o.extra)o.extra(S,mT,mT2,WW,WD,WH,dy);
+  bakeTo(S,g);
+  const fr=new THREE.Group();fr.position.set(0,0,dz);g.add(fr);const mP=new THREE.MeshStandardMaterial({map:doorPanelTex(o.doorC||'#2a6fd8'),roughness:.4});
+  const pan=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.6,0,.05);fr.add(p);dy(p,B(1.18,H-.04,.05),mP,0,H/2,0);return p});
+  const btnL=dy(fr,new THREE.CircleGeometry(.06,16),new THREE.MeshBasicMaterial({color:0x33ff88,toneMapped:false}),W2/2+.45,.97,.09);fr.userData={pan,btnL,open:0,q:.6,bx:W2/2+.45};
+  g.updateMatrixWorld(true);const ap=g.localToWorld(new THREE.Vector3(0,0,WD/2+1.3));R.door={x:ap.x,z:ap.z,frame:fr};R.lod=g.children.filter(o=>o.isMesh&&![mW,mT,mS,mR].includes(o.material));R.lod.push(fr);R.far=false;
+  if(o.e){const ic=emoSp(g,o.e,0,WH+(rf==='gable'?3.4:rf==='dome'?Math.min(WW,WD)*.42+1.6:rf==='tower'?1.7:1.7),0,2.2);R.icon=ic;R.iconY=ic.position.y}
+  shad(g);if(R.icon)R.icon.castShadow=false;R.pmesh=dy(fr,new THREE.PlaneGeometry(2.46,2.52),SHOP_PORTAL.mesh.material,0,1.25,.006);R.pmesh.visible=false;R.pmesh.castShadow=R.pmesh.receiveShadow=false;
+  const sw=Math.abs(Math.sin(o.ry||0))>.5;COL.push({t:'box',x:o.x,z:o.z,w:sw?WD:WW,d:sw?WW:WD,h:g.position.y+WH+.6,only:wid});
+  R.jingle=o.jingle||(()=>{[659,784,988].forEach((f,i)=>tone(f,f,.25,'sine',.045,i*.12))});return g}
+// outside: doors tease open as you walk up, roof icons bounce, a little jingle
+{const so=studioOutside;studioOutside=function(dt){so(dt);if(!W||insideLab||opsOn)return;const P=robot.position;
+  for(const R of TOWN){if(R.world!==W.id||!R.door)continue;const D=R.door,d=Math.hypot(P.x-D.x,P.z-D.z),near=d<8;{const far=d>48;if(far!==R.far){R.far=far;R.lod.forEach(o=>o.visible=!far)}}
+    if(R.icon){R.icon.position.y=R.iconY+(near?Math.abs(Math.sin(t*4))*.35:Math.sin(t*1.5+R.X)*.12)}
+    if(d<30){if(!labSeq||labSeq.D!==D){R.tease+=((near?.12:0)-R.tease)*Math.min(1,dt*2);setDoorOpen(D.frame,R.tease)}if(near&&!R.teaseSnd){R.teaseSnd=1;R.jingle()}if(d>10)R.teaseSnd=0}}}}
+LXframe=function(dt){if(LX.st&&(!insideLab||stnActive!==LX.st||!LX.st.on||opsOn))panelClose()};
+
+// ================= EARTH TOWN: ten learning buildings =================
+const SL=(n,i)=>{const [x,z]=(SLOTS[n]||SLOTS[6])[i];return{x,z,px:x-.42,pz:z+1.95,sx:x+.55,sz:z+2.2}};
+const P_=(q,o,a,yes,x)=>Object.assign({pick:q,o,a:a||0,yes},x||{});
+const C_=(q,n,e,yes,x)=>Object.assign({count:q,n,e,yes},x||{});
+const T_=(q,n,e,yes,x)=>Object.assign({tap:q,n,e,yes},x||{});
+const S_=(say,s,x)=>Object.assign({say,s},x||{});
+const lerpHex=(a,b,k)=>{const A=new THREE.Color(a),Bc=new THREE.Color(b);return A.lerp(Bc,k)};
+// ---------------- PEDIATRICIAN ----------------
+learnRoom({key:'doctor',name:'Doctor',btn:'ENTER DOCTOR',hex:'#2f9be0',glyph:'\u{1FA7A}',trophy:'Healthy Helper!',tcol:0xf4f7fb,dress:['mirror','cross'],
+  welcome:'Hello! I am Doctor Patch. Doctors help us stay healthy and feel better. Walk onto a glowing circle!',cheer:'You learned so much about your body! You are a healthy helper!',
+  wall:['#bfe7ff','#e9f7ff','\u{1F9F8}\u{1F49A}\u{1F34E}\u{2B50}\u{1F433}','#2f9be0'],floor:['check','#e8f4fb','#cfe6f5'],trim:0x2f9be0,light:[0xf6fbff,0xa8b8c8,1.1],
+  props(R,K){const H={};
+    // growth chart (lesson 2)
+    {const s=SL(5,1);const ct=cvTex(128,512,(g,w,h)=>{const C=['#ff6b6b','#ffa94d','#ffd43b','#69db7c','#4dabf7','#9775fa'];for(let i=0;i<6;i++){g.fillStyle=C[i];g.fillRect(0,h-(i+1)*h/6,w,h/6)}g.fillStyle='#fff';g.font='bold 30px sans-serif';for(let i=1;i<6;i++){g.fillRect(0,h-i*h/6-2,40,4);g.fillText(i,50,h-i*h/6+10)}
+        g.font='60px '+EMOFONT;g.fillText('\u{1F992}',30,70)});
+      K.plane(.7,2.6,new THREE.MeshBasicMaterial({map:ct,toneMapped:false}),s.sx+.15,1.45,s.sz+.75,{ry:Math.PI});H.mk=K.box(.8,.06,.12,0x1d2440,s.sx+.15,.4,s.sz+.68,{dyn:true});H.mkY=.4}
+    // big heart (lesson 1)
+    {const s=SL(5,0);const hs=new THREE.Shape();hs.moveTo(0,-.5);hs.bezierCurveTo(-.6,-.05,-.55,.45,-.27,.45);hs.bezierCurveTo(-.1,.45,0,.32,0,.22);hs.bezierCurveTo(0,.32,.1,.45,.27,.45);hs.bezierCurveTo(.55,.45,.6,-.05,0,-.5);
+      const hg=new THREE.ExtrudeGeometry(hs,{depth:.18,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:3});hg.center();H.heart=K.plane(1,1,MS(0xff3b5c,{roughness:.35,emissive:lin(0x400010)}),0,0,0,{dyn:true});H.heart.geometry=hg;H.heart.position.set(s.sx,1.7,s.sz+.9);H.heart.rotation.y=Math.PI;H.hb=0}
+    K.counter(-6.6,4.6,1.2,2.4,.7,0xffffff,0x9fd8ff);K.box(1.1,.12,2.2,0x9fd8ff,-6.6,.82,4.6);K.box(.5,.16,.5,0xffffff,-6.6,.95,5.4);  // exam bed
+    K.poster('\u{1F441}\u{FE0F}',7.95,2.2,0,-Math.PI/2,1.1);K.poster('\u{1F9FC}',7.95,2.2,3,-Math.PI/2,.9);K.poster('\u{1F49A}',-7.95,2.3,-1,Math.PI/2,.9);K.plant(6.8,5.2);K.plant(-6.9,-5.1);
+    for(let i=0;i<3;i++){K.box(.5,.45,.5,[0xff6b6b,0xffd43b,0x69db7c][i],6.8,.225,-4.6+i*.7);K.col(6.8,-3.9,.6,2.2,.5)}
+    K.emo('\u{1F9F8}',-6.6,1.15,5.4,.45);return H},
+  amb(dt,tt,H){H.hb=Math.max(0,H.hb-dt*3);const s=1+H.hb*.22+Math.sin(tt*2)*.02;H.heart.scale.set(s,s,s);H.heart.rotation.y=Math.PI+Math.sin(tt*.8)*.3;H.mk.position.y+=(H.mkY-H.mk.position.y)*Math.min(1,dt*2)},
+  onEnter(H){H.mkY=.4},
+  lessons:[
+   {n:'Heartbeat',g:'❤️',h:'#e8344e',c:0xff5577,items:[
+     S_('This is a stethoscope. Doctors use it to listen to your heart.','\u{1FA7A}'),
+     T_('Listen! Thump, thump. Tap the heart with the beat!',6,'❤️','Your heart is strong! It goes thump, thump, all day long.',{w:'Thump!',s:'❤️',bpm:70,on:(n,St,H)=>{H.hb=1}}),
+     S_('When we run and play, our heart beats faster!','\u{1F3C3}',{act:'jump'}),
+     P_('Which one makes your heart beat fast?',['\u{1F3C3} Running','\u{1F634} Sleeping','\u{1FA91} Sitting'],0,'Yes! Running makes your heart go fast!')]},
+   {n:'How Tall?',g:'\u{1F4CF}',h:'#2fae3a',c:0x6bdc5c,items:[
+     S_('Let’s see how tall you are! Stand by the growth chart.','\u{1F4CF}'),
+     S_('Up, up, up... Wow! You are growing so big!','\u{1F31F}',{fx:(St,H)=>{H.mkY=1.35},act:'cheer'}),
+     P_('Who is the tallest?',['\u{1F992} Giraffe','\u{1F42D} Mouse','\u{1F422} Turtle'],0,'Yes! The giraffe is the tallest!'),
+     P_('Who is the smallest?',['\u{1F418} Elephant','\u{1F42D} Mouse','\u{1F43B} Bear'],1,'Yes! The mouse is tiny!'),
+     'Food, sleep and play help you grow!']},
+   {n:'Body Game',g:'\u{1F443}',h:'#e08a2e',c:0xffa53a,items:[
+     S_('Let’s play a body game! Touch your nose, like me!','\u{1F443}',{act:'nose'}),
+     P_('Which one is the nose?',['\u{1F442} Ear','\u{1F443} Nose','\u{1F440} Eyes'],1,'Yes! That is the nose. Sniff, sniff!'),
+     P_('What do we hear with?',['\u{1F440} Eyes','\u{1F9B6} Feet','\u{1F442} Ears'],2,'Ears! We hear with our ears.',{ok:()=>{}}),
+     P_('What do we see with?',['\u{1F440} Eyes','\u{1F44B} Hand','\u{1F443} Nose'],0,'Eyes! We see with our eyes.'),
+     P_('What do we walk with?',['\u{1F44B} Hands','\u{1F9B6} Feet','\u{1F442} Ears'],1,'Feet! Stomp, stomp, stomp!')]},
+   {n:'Check-Up',g:'\u{1F321}️',h:'#7a5cf6',c:0xa98bff,items:[
+     'At a check-up, the doctor uses special tools. They do not hurt!',
+     P_('What tells us if we have a fever?',['\u{1F321}️ Thermometer','\u{1F34C} Banana','⚽ Ball'],0,'Yes! A thermometer checks if you are warm.'),
+     S_('Open wide and say aah! The doctor looks in your mouth.','\u{1F444}',{act:'nose'}),
+     P_('What covers a scrape so it can heal?',['\u{1F36A} Cookie','\u{1FA79} Bandage','\u{1F9E6} Sock'],1,'Yes! A bandage keeps it clean while it heals.'),
+     P_('How do we feel after the doctor helps?',['\u{1F60A} Better!','\u{1F47E} Like a monster'],0,'Yes! Doctors help us feel better.')]},
+   {n:'Stay Well',g:'\u{1F9FC}',h:'#1fb5d8',c:0x7fe9ff,items:[
+     S_('When we sneeze, we cover it with our elbow. Ah... ah... choo!','\u{1F927}',{act:'sneeze'}),
+     C_('Let’s wash our hands! Tap to scrub, scrub, scrub!',5,'\u{1F9FC}','Squeaky clean hands!',{w:'Scrub!',on:(n,St)=>{wsPuff(St.sx,1.2,St.sz,14,2,.6)}}),
+     P_('What helps us feel better when we are sick?',['\u{1F6CF}️ Rest','\u{1F36D} Candy','\u{1F3A2} Roller coaster'],0,'Yes! Rest, water and hugs help us feel better.'),
+     'Doctors are our helpers! Thank you, doctor!']}],
+  out:{x:-9.5,z:55,ry:Math.PI,w:9,d:7,h:4.6,wall:0xffffff,trim:0x2f9be0,trim2:0xe53935,sign:'DOCTOR',c1:'#2f9be0',c2:'#1d6fb8',e:'\u{1FA7A}',roof:'flat',winE:'\u{1F9F8}❤️',doorC:'#2f9be0',
+    extra:(S,mT,mT2,WW,WD,WH,dy)=>{dy(S,B(.5,1.5,.1),MS(0xe53935),WW/2-.7,WH-1.2,WD/2+.06);dy(S,B(1.5,.5,.1),MS(0xe53935),WW/2-.7,WH-1.2,WD/2+.06)}}});
+// ---------------- DENTIST ----------------
+learnRoom({key:'dentist',name:'Dentist',hex:'#13b7a6',glyph:'\u{1F9B7}',trophy:'Shiny Smile!',tcol:0x7fe0d0,dress:['mirror'],
+  welcome:'Hi there! I am Doctor Sparkle, the dentist. I help keep teeth clean and strong. Let’s learn!',cheer:'What a shiny smile! You know how to take care of your teeth!',
+  wall:['#c8fff4','#effffb','\u{1F9B7}\u{1FAA5}✨\u{1F34E}\u{1F955}','#13b7a6'],floor:['tile','#f4fffd','#bfeee6'],trim:0x13b7a6,
+  props(R,K){const H={};
+    // giant teeth (lesson 1 brush + lesson 3 count)
+    const mk=(i0)=>{const s=SL(5,i0),g=new THREE.Group();g.position.set(s.sx+.1,1.05,s.sz+.9);g.rotation.y=Math.PI;g.scale.setScalar(1.45);R.grp.add(g);const gum=MS(0xff8fa3,{roughness:.5});const gm=new THREE.Mesh(new THREE.TorusGeometry(.55,.09,10,24,Math.PI),gum);g.add(gm);gm.rotation.x=-Math.PI/2;gm.scale.set(1,1,.6);
+      const teeth=[];for(let i=0;i<8;i++){const a=Math.PI*(i+.5)/8,m=new THREE.Mesh(rbox(.14,.2,.14,.05),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,emissive:0x000000}));m.position.set(Math.cos(a)*.55,.12,-Math.sin(a)*.55*.6);g.add(m);teeth.push(m)}return{g,teeth}};
+    H.A=mk(0);H.bugs=H.A.teeth.slice(1,7).map((m,i)=>{const s=emoSp(H.A.g,'\u{1F9A0}',m.position.x,m.position.y+.18,m.position.z,.16);return s});
+    H.Bt=mk(2);
+    // dentist chair (lesson 5)
+    {const s=SL(5,4);const g=new THREE.Group();g.position.set(s.sx+1.4,0,s.sz+.3);R.grp.add(g);K.cyl(.12,.18,.5,0x8a93a6,0,.25,0,{par:g});const seat=new THREE.Group();g.add(seat);seat.position.y=.5;K.rbox(.7,.18,1.3,.06,0x13b7a6,0,.05,0,{par:seat});const bk=K.rbox(.7,.9,.16,.06,0x13b7a6,0,.5,-.6,{par:seat});bk.rotation.x=-.4;K.box(.04,.7,.04,0xc0c6cc,.5,.7,.3,{par:g});K.sph(.1,0xfff6b0,.5,1.1,.3,{par:g});H.seat=seat;H.seatY=.5;K.col(s.sx+1.4,s.sz+.3,.8,1.4,.8)}
+    K.box(.5,1,.4,0xffffff,-6.8,.5,5.2);K.cyl(.2,.2,.06,0xbfeee6,-6.8,1.03,5.2);K.emo('\u{1F6B0}',-6.8,1.4,5.2,.4);K.col(-6.8,5.2,.6,.5,1);  // rinse sink
+    K.poster('\u{1FAA5}',7.95,2.2,-1,-Math.PI/2,1.0);K.poster('\u{1F9B7}',7.95,2.2,2,-Math.PI/2,1.0);K.poster('\u{1F34E}',-7.95,2.2,0,Math.PI/2,.9);K.plant(6.8,-5);K.plant(-6.8,-5);return H},
+  amb(dt,tt,H){H.seat.position.y+=(H.seatY-H.seat.position.y)*Math.min(1,dt*2);H.bugs.forEach((b,i)=>{if(b.visible)b.position.y=H.A.teeth[i+1].position.y+.18+Math.sin(tt*5+i)*.03})},
+  onEnter(H){H.bugs.forEach(b=>b.visible=true);H.seatY=.5;H.Bt.teeth.forEach(m=>m.material.emissive.setHex(0))},
+  lessons:[
+   {n:'Brush Bugs',g:'\u{1FAA5}',h:'#13b7a6',c:0x4fe0d0,start:(St,H)=>{H.bugs.forEach(b=>b.visible=true);H.A.teeth.forEach(m=>m.material.emissive.setHex(0))},items:[
+     S_('Oh no! Sugar bugs on the teeth! Let’s brush them away.','\u{1F9A0}'),
+     C_('Tap to brush! Brush, brush, brush!',6,'\u{1FAA5}','Sparkly clean teeth! The sugar bugs are gone!',{w:'Brush!',on:(n,St,H)=>{const b=H.bugs[n-1];if(b){b.visible=false;wsPuff(St.sx,1.25,St.sz+.8,10,2,.5)}if(n===6)H.A.teeth.forEach(m=>m.material.emissive.setHex(0x223333))},act:'scrub'}),
+     S_('Brush your teeth two times a day. In the morning and at night!','\u{1F31E}'),
+     P_('When do we brush our teeth?',['\u{1F31E} Morning','\u{1F319} Night','✅ Both!'],2,'Yes! Morning and night!')]},
+   {n:'Snack Sort',g:'\u{1F34E}',h:'#e8344e',c:0xff6b6b,items:[
+     'Some snacks are good for teeth. Sugary snacks make sugar bugs.',
+     P_('Which snack is good for your teeth?',['\u{1F36D} Lollipop','\u{1F34E} Apple','\u{1F369} Donut'],1,'Yes! Crunchy apples are great for teeth!'),
+     P_('Which one is good for teeth?',['\u{1F9C0} Cheese','\u{1F36C} Candy','\u{1F9C1} Cupcake'],0,'Yes! Cheese helps make teeth strong!'),
+     P_('And which one?',['\u{1F964} Soda','\u{1F36B} Chocolate','\u{1F955} Carrot'],2,'Yes! Crunch, crunch, carrots!'),
+     'Treats are okay sometimes. Then we brush!']},
+   {n:'Count Teeth',g:'\u{1F9B7}',h:'#2f9be0',c:0x5ab8ff,start:(St,H)=>H.Bt.teeth.forEach(m=>m.material.emissive.setHex(0)),items:[
+     S_('Let’s count teeth! Tap to count each tooth.','\u{1F9B7}'),
+     C_('Tap to count the teeth!',8,'\u{1F9B7}','Eight teeth! Great counting!',{w:'Count!',on:(n,St,H)=>{const m=H.Bt.teeth[n-1];if(m)m.material.emissive.setHex(0x55ff99)}}),
+     'Little kids have twenty baby teeth. Grown-ups have even more!',
+     P_('Which one is a tooth?',['\u{1F9B7} Tooth','\u{1F344} Mushroom','\u{1F9F8} Bear'],0)]},
+   {n:'Rinse & Spit',g:'\u{1F4A7}',h:'#1fb5d8',c:0x7fe9ff,items:[
+     S_('After brushing, take a sip of water.','\u{1F964}'),
+     T_('Swish the water around! Tap, tap, tap!',5,'\u{1F4A7}','Swish, swish! Now spit it out. Ptooey!',{w:'Swish!',bpm:110,s:'\u{1F4A7}',on:(n,St)=>{SND.splash()}}),
+     P_('Where do we spit?',['\u{1F6B0} Sink','\u{1F6CF}️ Bed','\u{1F45F} Shoe'],0,'Yes! In the sink!',{no:'Silly! Not there! Try again!'})]},
+   {n:'Dentist Chair',g:'\u{1FA91}',h:'#9a5cf6',c:0xc08bff,end:(St,H)=>{H.seatY=.5},items:[
+     S_('This is the dentist chair. It is soft and comfy.','\u{1FA91}'),
+     C_('Tap to make the chair go up!',3,'⬆️','Up, up, up! Wheee!',{w:'Up!',on:(n,St,H)=>{H.seatY=.5+n*.18;tone(300+n*120,400+n*120,.25,'sine',.05)}}),
+     P_('What does the dentist use to see your teeth?',['\u{1F528} Hammer','\u{1FA9E} Little mirror','\u{1F355} Pizza'],1,'Yes! A tiny mirror to see every tooth.'),
+     S_('The dentist counts your teeth and keeps them healthy. Big smile!','\u{1F601}',{fx:(St,H)=>{H.seatY=.5},act:'cheer'})]}],
+  out:{x:9.5,z:55,ry:Math.PI,w:9,d:7,h:4.6,wall:0xdffcf6,trim:0x13b7a6,trim2:0xffffff,sign:'DENTIST',c1:'#13b7a6',c2:'#0b7f9c',e:'\u{1F9B7}',roof:'gable',roofC:0x0b7f9c,winE:'\u{1FAA5}\u{1F9B7}',doorC:'#13b7a6'}});
+// ---------------- SUPERMARKET ----------------
+learnRoom({key:'market',name:'Supermarket',btn:'ENTER SUPERMARKET',hex:'#2fae3a',glyph:'\u{1F6D2}',trophy:'Super Shopper!',tcol:0x43a047,dress:['apron','cap'],dcol:0xffffff,HX:9,
+  welcome:'Welcome to the supermarket! I am Basket. Let’s go shopping and learn about food!',cheer:'You are a super shopper! Great job finding all the food!',
+  wall:['#d9f7c8','#f4ffe9','\u{1F34E}\u{1F34C}\u{1F955}\u{1F95B}\u{1F35E}\u{1F347}','#2fae3a'],floor:['check','#ffffff','#e4f2dc'],trim:0x2fae3a,
+  props(R,K){const H={};K.shelf(-8.6,-.5,4.2,Math.PI/2,['\u{1F34E}\u{1F34F}','\u{1F34C}\u{1F34D}','\u{1F955}\u{1F966}\u{1F33D}','\u{1F35E}\u{1F950}\u{1F96F}']);K.shelf(8.6,-1,4.2,-Math.PI/2,['\u{1F96B}\u{1F95C}','\u{1F35D}\u{1F35A}','\u{1F36A}\u{1F9C3}','\u{1F964}\u{1F9C3}']);
+    // fridge along the back
+    K.box(3.6,2.2,.8,0xdde7f0,-6.4,1.1,5.5);K.plane(3.3,1.8,new THREE.MeshStandardMaterial({color:0xbfe6ff,transparent:true,opacity:.55,roughness:.05}),-6.4,1.15,5.08,{ry:Math.PI});
+    for(const [i,e] of ['\u{1F95B}','\u{1F9C0}','\u{1F366}','\u{1F95A}','\u{1F9C8}','\u{1F95B}'].entries())K.flat(e,-7.6+(i%3)*1.2,.75+Math.floor(i/3)*.8,5.2,.5,{ry:Math.PI});K.col(-6.4,5.5,3.7,.9,2.2);
+    // cart (lesson 2)
+    {const s=SL(5,1);const g=new THREE.Group();g.position.set(s.sx+.15,0,s.sz+.75);R.grp.add(g);const mW=MS(0xc0c6cc,{metalness:.7,roughness:.3});K.box(.9,.5,.6,mW,0,.75,0,{par:g}).material=new THREE.MeshStandardMaterial({color:0xc0c6cc,metalness:.6,roughness:.3,wireframe:true});
+      K.box(.9,.02,.6,mW,0,.5,0,{par:g});for(const sx of [-.38,.38])for(const sz of [-.24,.24])K.cyl(.05,.05,.04,0x222222,sx,.05,sz,{par:g,rz:Math.PI/2});for(const sx of [-.38,.38])for(const sz of [-.24,.24])K.cyl(.012,.012,.5,mW,sx,.27,sz,{par:g});K.cyl(.02,.02,.7,0xe53935,0,1.05,.35,{par:g,rz:Math.PI/2});
+      H.cart=g;H.cartIt=[];for(let i=0;i<6;i++){const q=emoSp(g,'\u{1F34E}',(i%3-1)*.24,.72+Math.floor(i/3)*.14,(i%2-.5)*.18,.26);q.visible=false;H.cartIt.push(q)}H.cn=0}
+    // checkout (lesson 4)
+    {const s=SL(5,3);K.counter(s.sx+1.5,s.sz+.2,.8,1.8,.85,0x2fae3a,0x333333);H.scan=K.box(.3,.06,.3,new THREE.MeshBasicMaterial({color:0x330000,toneMapped:false}),s.sx+1.5,.9,s.sz-.2,{dyn:true});H.sc=0}
+    K.poster('\u{1F6D2}',0,2.6,5.95,Math.PI,1.1);K.plant(8.4,5.3);return H},
+  amb(dt,tt,H){H.sc=Math.max(0,H.sc-dt*3);H.scan.material.color.setRGB(.2+H.sc*.8,0,0)},
+  onEnter(H){H.cartIt.forEach(q=>q.visible=false);H.cn=0},
+  lessons:[
+   {n:'Find the Fruit',g:'\u{1F34E}',h:'#e8344e',c:0xff6b6b,items:[
+     'Let’s find fruit by color!',
+     P_('Can you find the red fruit?',['\u{1F34C} Banana','\u{1F34E} Apple','\u{1FAD0} Blueberries'],1,'Yes! A red apple!'),
+     P_('Now find the yellow fruit!',['\u{1F347} Grapes','\u{1F34A} Orange','\u{1F34C} Banana'],2,'Yes! A yellow banana!'),
+     P_('Find the purple fruit!',['\u{1F347} Grapes','\u{1F350} Pear','\u{1F353} Strawberry'],0,'Yes! Purple grapes!'),
+     P_('Which one is orange?',['\u{1F95D} Kiwi','\u{1F34A} Orange','\u{1F34F} Green apple'],1,'Yes! An orange orange!')]},
+   {n:'Fill the Cart',g:'\u{1F6D2}',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>{H.cartIt.forEach(q=>q.visible=false);H.cn=0},items:[
+     S_('Here is our shopping cart!','\u{1F6D2}'),
+     C_('Put three apples in the cart. Tap the apple!',3,'\u{1F34E}','One, two, three apples!',{w:'Apple',on:(n,St,H)=>{const q=H.cartIt[H.cn++];if(q){q.material=emoMat('\u{1F34E}');q.visible=true}}}),
+     C_('Now put in two bananas!',2,'\u{1F34C}','Two bananas!',{w:'Banana',on:(n,St,H)=>{const q=H.cartIt[H.cn++];if(q){q.material=emoMat('\u{1F34C}');q.visible=true}}}),
+     P_('How many bananas did we put in?',['1️⃣ One','2️⃣ Two','3️⃣ Three'],1,'Yes! Two bananas!')]},
+   {n:'Cold or Shelf?',g:'\u{1F9CA}',h:'#1fb5d8',c:0x7fe9ff,items:[
+     'Some food stays cold in the fridge. Some food goes on the shelf.',
+     P_('Where does the milk go?',['\u{1F9CA} Fridge','\u{1F5C4}️ Shelf'],0,'Yes! Milk stays cold in the fridge.',{s:'\u{1F95B}'}),
+     P_('Where do the crackers go?',['\u{1F9CA} Fridge','\u{1F5C4}️ Shelf'],1,'Yes! Crackers go on the shelf.',{s:'\u{1F358}'}),
+     P_('Where does the ice cream go?',['\u{1F9CA} Freezer','\u{1F5C4}️ Shelf'],0,'Yes! Brrr, the freezer keeps it frozen!',{s:'\u{1F366}'}),
+     P_('Where does the bread go?',['\u{1F9CA} Fridge','\u{1F5C4}️ Shelf'],1,'Yes! Bread goes on the shelf.',{s:'\u{1F35E}'})]},
+   {n:'Checkout',g:'\u{1F4B5}',h:'#e0a800',c:0xffd23f,items:[
+     S_('Time to pay! The scanner goes beep!','\u{1F4E6}'),
+     C_('Tap to scan each food. Beep!',4,'\u{1F4E6}','All scanned!',{w:'Beep!',on:(n,St,H)=>{H.sc=1;tone(1800,1800,.12,'square',.03)}}),
+     C_('Now pay with three coins. Tap a coin!',3,'\u{1FA99}','Paid! Thank you!',{w:'Coin',on:()=>tone(1500,2200,.1,'sine',.05)}),
+     P_('What do we say to the cashier?',['\u{1F64F} Thank you!','\u{1F61D} Bleh!'],0,'Yes! Thank you! Have a nice day!')]},
+   {n:'Healthy Basket',g:'\u{1F966}',h:'#9a5cf6',c:0xc08bff,items:[
+     'Fruits and vegetables help you grow big and strong!',
+     P_('Which one is a vegetable?',['\u{1F36A} Cookie','\u{1F966} Broccoli','\u{1F370} Cake'],1,'Yes! Broccoli looks like a little tree!'),
+     P_('Which one is a fruit?',['\u{1F355} Pizza','\u{1F35F} Fries','\u{1F353} Strawberry'],2,'Yes! A sweet strawberry!'),
+     P_('Which one is a vegetable?',['\u{1F955} Carrot','\u{1F369} Donut','\u{1F36C} Candy'],0,'Yes! Carrots help you see!')]}],
+  out:{x:-21,z:55,ry:Math.PI,w:10,d:7.5,h:5,wall:0xfff6e0,trim:0x2fae3a,trim2:0xe53935,sign:'SUPERMARKET',c1:'#2fae3a',c2:'#1f7a2a',e:'\u{1F6D2}',roof:'flat',winE:'\u{1F34E}\u{1F966}\u{1F34C}\u{1F95B}',awn:0x2fae3a,doorC:'#2fae3a'}});
+// ---------------- BANK ----------------
+learnRoom({key:'bank',name:'Bank',hex:'#d9a400',glyph:'\u{1F437}',trophy:'Super Saver!',tcol:0xffc94d,dress:['bow'],dcol:0x1d4fa8,
+  welcome:'Welcome to the bank! I am Penny. Banks keep money safe. Let’s learn about coins!',cheer:'You are a super saver! Great job with the coins!',
+  wall:['#fff1c2','#fffaf0','\u{1FA99}\u{1F437}\u{1F4B0}⭐','#b8860b'],floor:['tile','#f6f0e2','#d9cba6'],trim:0xd9a400,
+  props(R,K){const H={};
+    // piggy bank (lesson 1)
+    {const s=SL(5,0);const g=new THREE.Group();g.position.set(s.sx+.1,.86,s.sz+.85);g.rotation.y=Math.PI;R.grp.add(g);const pk=MS(0xff9ec4,{roughness:.4});K.sph(.36,pk,0,.36,0,{par:g}).scale.set(1.25,1,1);K.cyl(.12,.12,.12,pk,.47,.38,0,{par:g,rz:Math.PI/2});
+      for(const s2 of [-1,1]){K.cone(.08,.14,pk,.25,.68,s2*.15,{par:g});for(const x2 of [-.22,.22])K.cyl(.06,.06,.16,pk,x2,.06,s2*.17,{par:g})}K.box(.18,.02,.05,0x333333,0,.72,0,{par:g});for(const s2 of [-1,1])K.sph(.03,0x111111,.38,.5,s2*.12,{par:g});H.pig=g;
+      H.coin=emoSp(R.grp,'\u{1FA99}',0,0,0,.2);H.coin.visible=false;H.ct=-1;H.pigP=new THREE.Vector3(s.sx+.1,1.7,s.sz+.85)}
+    // vault (lesson 4)
+    {const s=SL(5,3);const g=new THREE.Group();g.position.set(s.sx+1.0,0,5.9);R.grp.add(g);K.box(2.6,2.8,.3,0x8a93a6,0,1.4,0,{par:g});const door=new THREE.Group();door.position.set(-.85,1.4,-.2);g.add(door);
+      const gold=MS(0xd9b44a,{metalness:.8,roughness:.3});K.cyl(.9,.9,.2,MS(0xb8c0cc,{metalness:.7,roughness:.3}),.85,0,0,{par:door,rx:Math.PI/2});const wh=new THREE.Group();wh.position.set(.85,0,-.14);door.add(wh);for(let k=0;k<3;k++)K.box(.9,.07,.07,gold,0,0,0,{par:wh,rz:k*Math.PI/3});K.cyl(.12,.12,.1,gold,0,0,0,{par:wh,rx:Math.PI/2});
+      for(let k=0;k<5;k++)K.flat('\u{1F4B0}',-.6+k*.3,.3+(k%2)*.3,.05,.45,{par:g,ry:Math.PI});H.door=door;H.wheel=wh;H.dA=0;H.wA=0;K.col(s.sx+1,5.9,2.6,.6,2.8)}
+    K.counter(6.8,2.5,1,3.6,1.05,0x7a4a2a,0xd9b44a);K.emo('\u{1F4B5}',6.8,1.35,1.6,.4);K.poster('\u{1F437}',7.95,2.4,-2,-Math.PI/2,1);K.poster('\u{1FA99}',-7.95,2.4,0,Math.PI/2,1);K.plant(-6.9,-5);K.plant(6.9,-5);return H},
+  amb(dt,tt,H){H.door.rotation.y+=(H.dA-H.door.rotation.y)*Math.min(1,dt*1.5);H.wheel.rotation.z+=(H.wA-H.wheel.rotation.z)*Math.min(1,dt*4);
+    if(H.ct>=0){H.ct+=dt;const k=Math.min(1,H.ct/.5);H.coin.position.set(H.pigP.x,H.pigP.y+.7*(1-k),H.pigP.z);H.coin.visible=true;if(k>=1){H.coin.visible=false;H.ct=-1;tone(2200,1800,.08,'square',.02);tone(2600,2400,.12,'sine',.04,.05);H.pig.scale.setScalar(1.08)}}H.pig.scale.lerp(_one,Math.min(1,dt*6))},
+  onEnter(H){H.dA=0;H.wA=0},
+  lessons:[
+   {n:'Piggy Bank',g:'\u{1F437}',h:'#ff5ab0',c:0xff8ad8,items:[
+     S_('This is a piggy bank! We put coins inside to save them.','\u{1F437}'),
+     C_('Let’s save five coins. Tap to drop a coin in!',5,'\u{1FA99}','Clink! Five coins saved!',{w:'Coin',on:(n,St,H)=>{H.ct=0}}),
+     P_('How many coins did we save?',['3️⃣ Three','5️⃣ Five','2️⃣ Two'],1,'Yes! Five coins! Great saving!')]},
+   {n:'Coin Sizes',g:'\u{1FA99}',h:'#e0a800',c:0xffd23f,items:[
+     'Coins come in different sizes. Some are big and some are small.',
+     P_('Which coin is the biggest?',['\u{1FA99} @0.5','\u{1FA99} @1.25','\u{1FA99} @0.8'],1,'Yes! That is the biggest coin!'),
+     P_('Which coin is the smallest?',['\u{1FA99} @1.2','\u{1FA99} @0.85','\u{1FA99} @0.45'],2,'Yes! The tiny one!'),
+     P_('Which group has more coins?',['\u{1FA99} One','\u{1FA99}\u{1FA99}\u{1FA99} Three'],1,'Yes! Three is more than one!')]},
+   {n:'Save or Spend',g:'\u{1F4A1}',h:'#2fae3a',c:0x6bdc5c,items:[
+     S_('We can spend money now, or save it for something big later.','\u{1F4B0}'),
+     P_('You want a big new bike! What should we do with our coins?',['\u{1F437} Save them','\u{1F36C} Buy candy now'],0,'Yes! If we save, we can buy the bike!',{s:'\u{1F6B2}'}),
+     P_('We need milk for breakfast. What do we do?',['\u{1F95B} Buy the milk','\u{1F6AE} Throw coins away'],0,'Yes! We spend coins on things we need.'),
+     'Saving a little at a time adds up to a lot!']},
+   {n:'The Vault',g:'\u{1F510}',h:'#6c7a8a',c:0xb8c0cc,start:(St,H)=>{H.dA=0;H.wA=0},end:(St,H)=>{H.dA=0},items:[
+     S_('This is the bank vault. It keeps the money very safe.','\u{1F510}'),
+     C_('Turn the big wheel! Tap three times.',3,'\u{1F504}','Click! The vault is open!',{w:'Turn!',on:(n,St,H)=>{H.wA=n*Math.PI*2/3;tone(300,200,.2,'square',.02);if(n===3)setTimeout(()=>{H.dA=-1.6;tone(150,90,1,'sawtooth',.03)},400)}}),
+     S_('Wow! Look how shiny it is inside!','\u{1F4B0}',{act:'cheer'}),
+     P_('What keeps the money safe?',['\u{1F510} The vault','\u{1F388} A balloon','\u{1F9E6} A sock'],0)]},
+   {n:'More or Less',g:'⚖️',h:'#9a5cf6',c:0xc08bff,items:[
+     'Let’s count coins and see which is more.',
+     C_('Count the coins with me! Tap to count.',4,'\u{1FA99}','Four coins!',{w:'Count'}),
+     P_('Which has fewer coins?',['\u{1FA99}\u{1FA99}\u{1FA99}\u{1FA99} Four','\u{1FA99} One'],1,'Yes! One is fewer than four.'),
+     P_('Which has more?',['\u{1FA99}\u{1FA99} Two','\u{1FA99}\u{1FA99}\u{1FA99}\u{1FA99}\u{1FA99} Five'],1,'Yes! Five is more!')]}],
+  out:{x:-21,z:85,ry:Math.PI,w:10,d:7.5,h:5,wall:0xf4ecd8,trim:0xd9a400,trim2:0x1d4fa8,sign:'BANK',c1:'#d9a400',c2:'#a87a00',e:'\u{1F437}',roof:'gable',roofC:0x8a6a2a,cols:true,winE:'\u{1FA99}\u{1F4B0}',doorC:'#1d4fa8'}});
+const _one=new THREE.Vector3(1,1,1);
+// ---------------- POST OFFICE ----------------
+learnRoom({key:'post',name:'Post Office',hex:'#1e5bd8',glyph:'\u{1F4EE}',trophy:'Mail Star!',tcol:0x2f6fe0,dress:['cap','bag'],dcol:0x1d3f8a,
+  welcome:'Hello! I am Stampy from the post office. We send letters and packages all over the world!',cheer:'All the mail is delivered! You are a mail star!',
+  wall:['#cfe0ff','#f0f5ff','✉️\u{1F4E6}\u{1F4EE}\u{1F4EC}','#1e5bd8'],floor:['tile','#eef2f8','#c9d3e3'],trim:0x1e5bd8,
+  props(R,K){const H={};
+    // mail cubbies (lesson 1)
+    {const s=SL(5,0);const C=[0xe53935,0x1e5bd8,0xffc400,0x2fae3a];for(let i=0;i<4;i++){K.box(.5,.5,.4,C[i],s.sx-.6+i*.42,1.6,s.sz+1.1);K.box(.4,.4,.05,0x1d1d2b,s.sx-.6+i*.42,1.6,s.sz+.89)}H.letter=emoSp(R.grp,'✉️',0,0,0,.28);H.letter.visible=false;H.lt=-1}
+    // little street map (lesson 3)
+    {const s=SL(5,2);const g=new THREE.Group();g.position.set(s.sx+1.2,0,s.sz+.6);R.grp.add(g);K.box(2.2,.04,1.6,0x9ccc65,0,.02,0,{par:g});K.box(2.0,.05,.3,0x555555,0,.04,0,{par:g});
+      const C=[0xe53935,0x1e5bd8,0xffc400,0x2fae3a];H.hx=[];for(let i=0;i<4;i++){const x=-.75+i*.5,z=(i%2?.45:-.45);K.box(.3,.25,.3,0xffffff,x,.165,z,{par:g});K.cone(.24,.2,C[i],x,.39,z,{par:g}).rotation.y=Math.PI/4;H.hx.push([x,z])}
+      const tr=new THREE.Group();g.add(tr);K.box(.22,.14,.13,0xffffff,0,.1,0,{par:tr});K.box(.08,.1,.13,0x1e5bd8,.1,.11,0,{par:tr});H.truck=tr;H.tX=-.9;tr.position.set(-.9,0,0);K.col(s.sx+1.2,s.sz+.6,2.2,1.6,.3)}
+    K.counter(-6.8,1,1,4,1.05,0x1e5bd8,0xeeeeee);K.emo('\u{1F4E6}',-6.8,1.4,0,.45);K.emo('\u{1F4E6}',-6.8,1.35,1.8,.35);
+    K.cyl(.32,.32,1.2,0x1e5bd8,6.8,.6,4.8);K.sph(.32,0x1e5bd8,6.8,1.2,4.8).scale.set(1,.6,1);K.col(6.8,4.8,.7,.7,1.3);K.poster('\u{1F4EE}',7.95,2.3,0,-Math.PI/2,1);K.poster('\u{1F30E}',-7.95,2.5,-3,Math.PI/2,1.1);K.plant(6.9,-5);return H},
+  amb(dt,tt,H){const tx=H.tX;H.truck.position.x+=(tx-H.truck.position.x)*Math.min(1,dt*1.5);H.truck.position.z+=((H.tZ||0)-H.truck.position.z)*Math.min(1,dt*1.5)},
+  onEnter(H){H.tX=-.9;H.tZ=0},
+  lessons:[
+   {n:'Color Sort',g:'✉️',h:'#e53935',c:0xff6b6b,items:[
+     'Letters go in the cubby with the same color!',
+     P_('This letter is red. Which cubby is red?',['\u{1F7E5} Red','\u{1F7E6} Blue','\u{1F7E8} Yellow'],0,'Yes! Red goes with red!',{s:'\u{1F4D5}'}),
+     P_('This one is blue. Where does it go?',['\u{1F7E9} Green','\u{1F7E6} Blue','\u{1F7E5} Red'],1,'Yes! Blue with blue!',{s:'\u{1F4D8}'}),
+     P_('This one is green!',['\u{1F7E8} Yellow','\u{1F7E5} Red','\u{1F7E9} Green'],2,'Yes! Green with green!',{s:'\u{1F4D7}'}),
+     P_('And the yellow letter?',['\u{1F7E8} Yellow','\u{1F7E6} Blue'],0,'All sorted! Great job!',{s:'\u{1F4D2}'})]},
+   {n:'Stamp It',g:'\u{1F4EE}',h:'#1e5bd8',c:0x5a8bff,items:[
+     S_('Every letter needs a stamp before we mail it!','\u{1F48C}'),
+     C_('Tap to stamp the letters! Stamp, stamp!',4,'\u{1F48C}','Stamped and ready to go!',{w:'Stamp!',on:()=>tone(120,60,.15,'square',.05),act:'scrub'}),
+     P_('What does a letter need?',['\u{1F48C} A stamp','\u{1F9E6} A sock','\u{1F366} Ice cream'],0,'Yes! A stamp!')]},
+   {n:'Deliver Mail',g:'\u{1F3E0}',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>{H.tX=-.9;H.tZ=0},items:[
+     S_('Let’s deliver the mail with the mail truck!','\u{1F69A}'),
+     P_('This letter goes to the house with the red roof!',['\u{1F3E0} Red #e53935','\u{1F3E0} Blue #1e5bd8','\u{1F3E0} Yellow #e0a800'],0,'Yes! Delivered to the red house!',{ok:(St,H)=>{H.tX=H.hx[0][0];H.tZ=H.hx[0][1]*.6}}),
+     P_('Now the house with the green roof!',['\u{1F3E0} Yellow #e0a800','\u{1F3E0} Green #2fae3a','\u{1F3E0} Red #e53935'],1,'Beep beep! Mail for the green house!',{ok:(St,H)=>{H.tX=H.hx[3][0];H.tZ=H.hx[3][1]*.6}}),
+     P_('Last one! The blue house!',['\u{1F3E0} Blue #1e5bd8','\u{1F3E0} Green #2fae3a'],0,'All the mail is delivered!',{ok:(St,H)=>{H.tX=H.hx[1][0];H.tZ=H.hx[1][1]*.6}})]},
+   {n:'Shape Boxes',g:'\u{1F4E6}',h:'#e0a800',c:0xffd23f,items:[
+     'Packages come in all kinds of shapes!',
+     P_('Which one is a circle?',['\u{1F53A} Triangle','⚪ Circle','\u{1F7E6} Square'],1,'Yes! Round like a ball!'),
+     P_('Which one is a square?',['\u{1F7E6} Square','⭐ Star','⚪ Circle'],0,'Yes! Four sides!'),
+     P_('Which one is a triangle?',['⭐ Star','\u{1F7E6} Square','\u{1F53A} Triangle'],2,'Yes! Three pointy corners!')]},
+   {n:'Big & Small',g:'\u{1F4EB}',h:'#9a5cf6',c:0xc08bff,items:[
+     'Some packages are big. Some letters are small.',
+     P_('Which package is big?',['\u{1F4E6} @1.3','\u{1F4E6} @0.55'],0,'Yes! That box is big!'),
+     P_('What fits in the little mailbox slot?',['✉️ Letter','\u{1F6CB}️ Sofa'],0,'Yes! A flat letter fits!'),
+     'Thank you for helping at the post office!']}],
+  out:{x:-9.5,z:85,ry:Math.PI,w:9,d:7,h:4.6,wall:0xe8eefb,trim:0x1e5bd8,trim2:0xe53935,sign:'POST OFFICE',c1:'#1e5bd8',c2:'#e53935',e:'\u{1F4EE}',roof:'flat',winE:'✉️\u{1F4E6}',doorC:'#1e5bd8'}});
+// ---------------- RESTAURANT ----------------
+learnRoom({key:'restaurant',name:'Restaurant',hex:'#ff7043',glyph:'\u{1F355}',trophy:'Little Chef!',tcol:0xffffff,dress:['chef'],
+  welcome:'Welcome to my restaurant! I am Chef Gusto. Let’s cook yummy food together!',cheer:'Bravo! You are a little chef! Everything was delicious!',
+  wall:['#ffe0d0','#fff6ef','\u{1F355}\u{1F35D}\u{1F96A}\u{1F957}\u{1F372}','#c0392b'],floor:['check','#ffffff','#e53935'],trim:0xff7043,light:[0xfff2e6,0xb8a090,1.05],
+  props(R,K){const H={};
+    // sink (lesson 1)
+    {const s=SL(5,0);K.box(.9,.9,.5,0xffffff,s.sx,.45,s.sz+.9);K.cyl(.3,.24,.08,0xbfe6ff,s.sx,.92,s.sz+.9);K.emo('\u{1F6B0}',s.sx,1.3,s.sz+1.05,.35);K.col(s.sx,s.sz+.9,.9,.5,.95)}
+    // pizza (lesson 2)
+    {const s=SL(5,1);H.pz=new THREE.Group();H.pz.position.set(s.sx,.84,s.sz);R.grp.add(H.pz);K.cyl(.3,.3,.03,0xf2c77a,0,0,0,{par:H.pz});H.sauce=K.cyl(.26,.26,.035,0xd9372a,0,.003,0,{par:H.pz});H.chz=K.cyl(.24,.24,.04,0xffe082,0,.006,0,{par:H.pz});H.top=[];
+      for(let i=0;i<6;i++){const q=new THREE.Mesh(PL1,emoFlatM('\u{1F344}'));q.scale.set(.12,.12,1);q.rotation.x=-Math.PI/2;q.position.set(Math.cos(i*1.05)*.15,.03,Math.sin(i*1.05)*.15);H.pz.add(q);H.top.push(q)}
+      K.sph(.8,MS(0xb5653a,{roughness:.9}),s.sx+1.6,.9,s.sz+1.1).scale.set(1,.8,1);K.box(.6,.4,.2,0x1d1d2b,s.sx+1.6,.75,s.sz+.35);H.fire=K.box(.5,.2,.05,new THREE.MeshBasicMaterial({color:0xff7a1a,toneMapped:false}),s.sx+1.6,.66,s.sz+.25,{dyn:true});K.col(s.sx+1.6,s.sz+1.1,1.7,1.7,1.2)}
+    // table setting (lesson 3)
+    {const s=SL(5,2);const tb=K.counter(s.sx+1.4,s.sz+.2,1.2,1.2,.75,0x8b5a2b,0xffffff);H.set=['\u{1F963}','\u{1F37D}️','\u{1F964}'].map((e,i)=>{const q=new THREE.Mesh(PL1,emoFlatM(e));q.scale.set(.32,.32,1);q.rotation.x=-Math.PI/2;q.position.set(s.sx+1.4+(i-1)*.36,.81,s.sz+.2);q.visible=false;R.grp.add(q);return q})}
+    for(const [x,z] of [[-6.6,4.6],[6.6,4.6],[6.6,-4]]){K.cyl(.6,.6,.06,0xffffff,x,.75,z);K.cyl(.06,.08,.75,0x6b4a2a,x,.375,z);K.cyl(.62,.62,.02,0xe53935,x,.79,z);K.emo(['\u{1F35D}','\u{1F957}','\u{1F370}'][(x>0)+(z<0)],x,1.05,z,.35);K.col(x,z,1.3,1.3,.8)}
+    K.poster('\u{1F468}‍\u{1F373}',-7.95,2.3,0,Math.PI/2,1.1);K.poster('\u{1F355}',7.95,2.3,1,-Math.PI/2,1);return H},
+  amb(dt,tt,H){H.fire.material.color.setHSL(.06+Math.sin(tt*9)*.015,1,.5+Math.sin(tt*13)*.08)},
+  onEnter(H){H.top.forEach(q=>q.visible=false);H.sauce.visible=H.chz.visible=false;H.set.forEach(q=>q.visible=false)},
+  lessons:[
+   {n:'Wash Hands',g:'\u{1F9FC}',h:'#1fb5d8',c:0x7fe9ff,items:[
+     S_('Chefs always wash their hands before cooking!','\u{1F9FC}'),
+     C_('Tap to scrub with soap! Scrub, scrub!',5,'\u{1F9FC}','So many bubbles!',{w:'Scrub!',act:'scrub',on:(n,St)=>wsPuff(St.sx,1.3,St.sz+.9,16,2,.6)}),
+     T_('Now rinse the bubbles away! Tap, tap!',4,'\u{1F4A7}','Clean hands! Now we can cook!',{w:'Rinse!',bpm:110,on:()=>SND.splash()})]},
+   {n:'Make a Pizza',g:'\u{1F355}',h:'#ff7043',c:0xff9a6a,start:(St,H)=>{H.top.forEach(q=>q.visible=false);H.sauce.visible=H.chz.visible=false},items:[
+     S_('Let’s make a pizza! Here is the dough.','\u{1F355}'),
+     P_('Pizza sauce is red. Which one makes the sauce?',['\u{1F345} Tomato','\u{1F952} Cucumber','\u{1F34B} Lemon'],0,'Yes! Tomatoes make red sauce!',{ok:(St,H)=>{H.sauce.visible=true}}),
+     P_('Now we need cheese!',['\u{1F36B} Chocolate','\u{1F9C0} Cheese','\u{1F9FC} Soap'],1,'Yes! Yummy cheese!',{ok:(St,H)=>{H.chz.visible=true}}),
+     C_('Add four mushrooms! Tap, tap!',4,'\u{1F344}','Four mushrooms!',{w:'Mushroom',on:(n,St,H)=>{if(H.top[n-1])H.top[n-1].visible=true}}),
+     S_('Into the hot oven... Ding! Pizza is ready!','\u{1F525}',{act:'cheer',fx:()=>{setTimeout(()=>tone(1568,1568,.6,'sine',.08),1500)}})]},
+   {n:'Set the Table',g:'\u{1F37D}️',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>H.set.forEach(q=>q.visible=false),items:[
+     'Let’s set the table for dinner!',
+     P_('What do we eat soup with?',['\u{1F944} Spoon','\u{1F374} Fork','\u{1FAA3} Bucket'],0,'Yes! A spoon for soup!',{ok:(St,H)=>{H.set[0].visible=true}}),
+     P_('What does the food go on?',['\u{1F45F} Shoe','\u{1F37D}️ Plate','\u{1F3A9} Hat'],1,'Yes! On a plate!',{ok:(St,H)=>{H.set[1].visible=true}}),
+     P_('What do we drink from?',['\u{1F964} Cup','\u{1F373} Pan','\u{1F9E4} Glove'],0,'Yes! A cup! The table is ready!',{ok:(St,H)=>{H.set[2].visible=true}})]},
+   {n:'Take an Order',g:'\u{1F4DD}',h:'#9a5cf6',c:0xc08bff,items:[
+     'A hungry robot wants food! Look at the picture and find the same food.',
+     P_('The robot wants this!',['\u{1F354} Burger','\u{1F35D} Spaghetti','\u{1F32E} Taco'],1,'Yes! Spaghetti! Order up!',{s:'\u{1F35D}'}),
+     P_('This robot wants this!',['\u{1F95E} Pancakes','\u{1F35C} Noodles','\u{1F96A} Sandwich'],2,'Yes! A sandwich! Order up!',{s:'\u{1F96A}'}),
+     P_('And this one?',['\u{1F34E} Apple','\u{1F369} Donut'],0,'An apple! Great job, waiter!',{s:'\u{1F34E}'})]},
+   {n:'Table Manners',g:'\u{1F64F}',h:'#e0a800',c:0xffd23f,items:[
+     'At a restaurant, we use kind words and good manners.',
+     P_('The waiter brings your food. What do we say?',['\u{1F64F} Thank you!','\u{1F624} Hmph!'],0,'Yes! Thank you!'),
+     P_('What do we use to wipe our mouth?',['\u{1F9FB} Napkin','\u{1F455} Shirt'],0,'Yes! A napkin!'),
+     S_('Yum yum! Now let’s all say: that was delicious!','\u{1F60B}',{act:'cheer'})]}],
+  out:{x:44,z:55,ry:Math.PI,w:10,d:7.5,h:4.8,wall:0xfff0e0,trim:0xc0392b,trim2:0xffffff,sign:'RESTAURANT',c1:'#e53935',c2:'#ff7043',e:'\u{1F355}',roof:'gable',roofC:0xc0392b,awn:0xe53935,winE:'\u{1F355}\u{1F35D}',doorC:'#c0392b'}});
+// ---------------- FLORIST ----------------
+learnRoom({key:'florist',name:'Flower Shop',btn:'ENTER FLOWER SHOP',hex:'#ec407a',glyph:'\u{1F490}',trophy:'Flower Friend!',tcol:0xff8fc0,dress:['flower','apron'],dcol:0x7cb342,
+  welcome:'Hello! I am Petal. Welcome to my flower shop! Flowers come in so many colors!',cheer:'What a beautiful job! You are a flower friend!',
+  wall:['#ffe0ef','#fff6fa','\u{1F337}\u{1F33B}\u{1F339}\u{1F33C}\u{1F98B}','#7cb342'],floor:['wood','#c8a27a','#b48a62'],trim:0xec407a,light:[0xfff4f8,0xb8a8a0,1.08],
+  props(R,K){const H={};
+    for(let i=0;i<5;i++){const x=-6.9,z=-4+i*2;K.cyl(.3,.24,.5,[0x8d6e63,0x5c6bc0,0x7cb342,0xff7043,0x26a69a][i],x,.25,z);for(let k=0;k<4;k++)K.emo(['\u{1F337}','\u{1F33B}','\u{1F339}','\u{1F33C}','\u{1FABB}'][i],x+(k%2-.5)*.25,.75+(k>>1)*.18,z+(k%2?.1:-.1),.32);K.col(x,z,.7,.7,.6)}
+    // mixing bucket (lesson 2)
+    {const s=SL(5,1);K.cyl(.22,.18,.3,0xc0c6cc,s.sx,.95,s.sz);H.paint=K.cyl(.2,.2,.02,0xe53935,s.sx,1.09,s.sz,{dyn:true});H.pc=new THREE.Color(0xe53935);H.pt=new THREE.Color(0xe53935)}
+    // flower pot that grows (lesson 3)
+    {const s=SL(5,2);K.cyl(.2,.15,.3,0xc86b3c,s.sx,.95,s.sz);K.cyl(.19,.19,.02,0x5d4037,s.sx,1.1,s.sz);H.stem=K.cyl(.02,.02,1,0x3f9a3a,s.sx,1.1,s.sz,{dyn:true});H.stem.geometry.translate(0,.5,0);H.stem.scale.y=.01;
+      H.bloom=emoSp(R.grp,'\u{1F33B}',s.sx,1.6,s.sz,.01);H.sprout=emoSp(R.grp,'\u{1F331}',s.sx,1.2,s.sz,.01);H.gr=0;H.grT=0}
+    // vase (lesson 4)
+    {const s=SL(5,3);K.cyl(.14,.1,.4,0x5c6bc0,s.sx,1.0,s.sz);H.vase=[];for(let i=0;i<5;i++){const a=(i-2)*.32;H.vase.push(emoSp(R.grp,['\u{1F33C}','\u{1F337}','\u{1F339}','\u{1F33B}','\u{1F338}'][i],s.sx+Math.sin(a)*.16,1.42+Math.cos(a)*.12,s.sz,.22))}}
+    K.counter(6.8,1,1,3.4,1.0,0x7cb342,0xffffff);K.emo('\u{1F490}',6.8,1.35,.2,.45);K.poster('\u{1F98B}',7.95,2.4,4,-Math.PI/2,.9);K.poster('\u{1F41D}',-7.95,2.6,5,Math.PI/2,.8);return H},
+  amb(dt,tt,H){H.pc.lerp(H.pt,Math.min(1,dt*1.5));H.paint.material.color.copy(H.pc);H.gr+=(H.grT-H.gr)*Math.min(1,dt*1.2);const g=H.gr;H.stem.scale.y=Math.max(.01,g*.55);H.sprout.scale.setScalar(g>0&&g<.6?.3:.01);H.sprout.position.y=1.15+g*.2;
+    H.bloom.scale.setScalar(g>.6?.45*Math.min(1,(g-.6)/.4):.01);H.bloom.position.y=1.12+g*.55+Math.sin(tt*2)*.01},
+  onEnter(H){H.grT=H.gr=0;H.vase.forEach(q=>q.visible=false);H.pt.setHex(0xe53935);H.pc.setHex(0xe53935)},
+  lessons:[
+   {n:'Flower Colors',g:'\u{1F337}',h:'#e53935',c:0xff6b6b,items:[
+     'Flowers come in lots of colors. Let’s find them!',
+     P_('Which flower is red?',['\u{1F339} Rose','\u{1F33B} Sunflower','\u{1FABB} Lavender'],0,'Yes! A red rose!'),
+     P_('Which flower is yellow?',['\u{1F338} Blossom','\u{1F33B} Sunflower','\u{1F337} Tulip'],1,'Yes! A big yellow sunflower!'),
+     P_('Which flower is purple?',['\u{1F33C} Daisy','\u{1FABB} Lavender','\u{1F339} Rose'],1,'Yes! Purple lavender. It smells nice!')]},
+   {n:'Mix Colors',g:'\u{1F3A8}',h:'#ff7a1a',c:0xffa53a,start:(St,H)=>{H.pt.setHex(0xe53935)},items:[
+     S_('Here is red paint. Let’s add yellow paint!','\u{1F7E5}',{fx:(St,H)=>H.pt.setHex(0xe53935)}),
+     C_('Stir it up! Tap to mix!',3,'\u{1F944}','Look! It changed color!',{w:'Stir!',on:(n,St,H)=>{H.pt.copy(lerpHex(0xe53935,0xff8a1f,n/3))}}),
+     P_('Red and yellow make... which color?',['\u{1F7E7} Orange','\u{1F7E9} Green','\u{1F7E6} Blue'],0,'Yes! Red and yellow make orange!'),
+     S_('Now blue and yellow!','\u{1F7E6}',{fx:(St,H)=>H.pt.setHex(0x1e5bd8)}),
+     C_('Stir, stir, stir!',3,'\u{1F944}','Wow!',{w:'Stir!',on:(n,St,H)=>{H.pt.copy(lerpHex(0x1e5bd8,0x2fae3a,n/3))}}),
+     P_('Blue and yellow make...?',['\u{1F7EA} Purple','\u{1F7E9} Green','\u{1F7E5} Red'],1,'Yes! Green! Like grass and leaves!')]},
+   {n:'Plant a Seed',g:'\u{1F331}',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>{H.grT=0;H.gr=0},items:[
+     S_('Let’s plant a seed! Dig a little hole... and pop in the seed.','\u{1F330}'),
+     P_('What does a seed need to grow?',['☀️ Sunshine','\u{1F366} Ice cream','\u{1F9F8} Teddy bear'],0,'Yes! Sunshine helps it grow!',{ok:(St,H)=>{H.grT=.3}}),
+     C_('It needs water too! Tap to water it three times.',3,'\u{1F4A7}','Look! It grew into a flower!',{w:'Water',on:(n,St,H)=>{H.grT=.3+n*.233;SND.splash()}}),
+     'Seeds need soil, sun, water, and time to grow.']},
+   {n:'Bouquet',g:'\u{1F490}',h:'#ec407a',c:0xff8fc0,start:(St,H)=>H.vase.forEach(q=>q.visible=false),items:[
+     S_('Let’s make a bouquet for someone we love!','\u{1F490}'),
+     C_('Put five flowers in the vase. Tap!',5,'\u{1F33C}','Five flowers! So pretty!',{w:'Flower',on:(n,St,H)=>{if(H.vase[n-1])H.vase[n-1].visible=true}}),
+     P_('How many flowers are in the vase?',['4️⃣ Four','5️⃣ Five','3️⃣ Three'],1,'Yes! Five flowers!')]},
+   {n:'Bee Friends',g:'\u{1F41D}',h:'#e0a800',c:0xffd23f,items:[
+     S_('Sniff, sniff! Flowers smell sweet. Bees love them too!','\u{1F41D}',{act:'nose'}),
+     P_('Who helps flowers grow?',['\u{1F41D} Bee','\u{1F988} Shark','\u{1F697} Car'],0,'Yes! Bees carry pollen from flower to flower.'),
+     P_('Where do flowers grow?',['\u{1F33F} In the garden','\u{1F6C1} In the bathtub'],0,'Yes! In the garden!'),
+     'Be gentle with flowers and bees. They help our world!']}],
+  out:{x:21,z:85,ry:Math.PI,w:9,d:7,h:4.4,wall:0xfff0f6,trim:0xec407a,trim2:0x7cb342,sign:'FLOWERS',c1:'#ec407a',c2:'#ab47bc',e:'\u{1F490}',roof:'gable',roofC:0x7cb342,awn:0xec407a,winE:'\u{1F337}\u{1F33B}\u{1F339}',doorC:'#ec407a'}});
+// ---------------- ROBOT MECHANIC ----------------
+learnRoom({key:'garage',name:'Robot Garage',btn:'ENTER ROBOT GARAGE',hex:'#f57c00',glyph:'\u{1F527}',trophy:'Robot Fixer!',tcol:0xff9800,dress:['cap'],dcol:0x37474f,
+  welcome:'Hey there! I am Gears, the robot mechanic. I fix robots and robot cars! Let’s fix things together!',cheer:'Everything is fixed! You are a robot fixer!',
+  wall:['#ffe0b2','#fff5e8','\u{1F527}\u{1FA9B}\u{1F529}\u{1F50B}⚙️','#37474f'],floor:['tile','#cfd8dc','#90a4ae'],trim:0xf57c00,light:[0xfff6ea,0xa09a90,1.05],
+  props(R,K){const H={};
+    // robot car (lesson 3)
+    {const s=SL(5,2);const g=new THREE.Group();g.position.set(s.sx+1.2,0,s.sz+.6);R.grp.add(g);const bd=new THREE.Group();g.add(bd);K.rbox(1.0,.32,.6,.08,0x2f7df6,0,.34,0,{par:bd});K.rbox(.5,.26,.5,.08,0xbfe6ff,-.05,.6,0,{par:bd});for(const sz of [-.12,.12])K.sph(.05,new THREE.MeshBasicMaterial({color:0xffee88,toneMapped:false}),.5,.38,sz,{par:bd});
+      H.wh=[];for(const [x,z] of [[-.32,.32],[.32,.32],[-.32,-.32],[.32,-.32]]){const w=K.cyl(.15,.15,.1,0x222222,x,.15,z,{par:g,rx:Math.PI/2});H.wh.push(w)}H.loose=H.wh[1];H.lP=new THREE.Vector3(.32,.15,.32);H.lk=1;H.car=g;H.carA=0;H.drive=0;K.col(s.sx+1.2,s.sz+.6,1.2,.9,.7)}
+    // battery (lesson 5)
+    {const s=SL(5,4);K.box(.5,.9,.3,0x37474f,s.sx+1.1,.45,s.sz+.6);K.box(.2,.08,.12,0x37474f,s.sx+1.1,.94,s.sz+.6);H.bars=[];for(let i=0;i<5;i++)H.bars.push(K.box(.38,.12,.02,new THREE.MeshBasicMaterial({color:0x333333,toneMapped:false}),s.sx+1.1,.15+i*.16,s.sz+.44,{dyn:true}));K.col(s.sx+1.1,s.sz+.6,.6,.4,1)}
+    // shape sorter (lesson 4)
+    {const s=SL(5,3);K.box(.6,.3,.6,0xffc400,s.sx,.98,s.sz);for(const [e,x] of [['⚫',-.18],['⬛',0],['\u{1F53A}',.18]])K.flat(e,s.sx+x,1.135,s.sz,.14,{rx:-Math.PI/2})}
+    for(let i=0;i<6;i++)K.flat(['\u{1F527}','\u{1FA9B}','\u{1F528}','\u{1F529}','\u{1FA9A}','\u{1F50B}'][i],-7.9,1.4+(i>>1)*.45,-2.8+(i%2)*.55+(i>>1)*.1,.4,{ry:Math.PI/2});K.box(.05,1.6,2,0x8d6e63,-7.95,1.8,-2.3);
+    K.box(1.4,.9,.7,0xe53935,6.9,.45,4.5);for(let i=0;i<3;i++)K.box(1.3,.04,.6,0x222222,6.9,.3+i*.28,4.15);K.col(6.9,4.5,1.5,.8,.95);
+    K.poster('\u{1F916}',7.95,2.4,0,-Math.PI/2,1.1);K.emo('\u{1F6E2}️',-6.8,.5,5.2,.7);return H},
+  amb(dt,tt,H){const w=H.loose;const tgt=H.lk;w.position.set(H.lP.x+tgt*.15,H.lP.y+tgt*.0,H.lP.z+tgt*.55);w.rotation.y=tgt*.6;
+    if(H.drive>0){H.drive-=dt;H.carA+=dt*1.8;H.car.position.y=Math.abs(Math.sin(tt*14))*.02;H.wh.forEach(q=>q.rotation.y+=dt*12)}else H.car.position.y=0;
+    for(let i=0;i<5;i++)H.bars[i].material.color.setHex(i<(H.chg||0)?(H.chg>=5?0x33ff66:0x9cff3a):0x333333)},
+  onEnter(H){H.lk=1;H.chg=0;H.drive=0},
+  lessons:[
+   {n:'Safety First',g:'\u{1F97D}',h:'#e0a800',c:0xffd23f,end:()=>{gear.visible=false},items:[
+     'Mechanics keep safe while they work.',
+     P_('What protects our eyes?',['\u{1F9E6} Socks','\u{1F97D} Goggles','\u{1F388} Balloon'],1,'Yes! Safety goggles! Let’s put them on.',{ok:()=>{try{gearSet(true,false,false)}catch(_){}}}),
+     P_('What do we wear on our hands?',['\u{1F9E4} Gloves','\u{1F354} Burgers'],0,'Yes! Gloves keep hands safe!'),
+     S_('Now we are ready to fix robots!','\u{1F916}',{act:'cheer'})]},
+   {n:'Right Tool',g:'\u{1F527}',h:'#f57c00',c:0xffa53a,items:[
+     'Every job needs the right tool.',
+     P_('This bolt is loose. Which tool turns a bolt?',['\u{1F527} Wrench','\u{1FAA5} Toothbrush','\u{1F944} Spoon'],0,'Yes! A wrench turns bolts!',{s:'\u{1F529}'}),
+     P_('This screw needs a...?',['\u{1F9F9} Broom','\u{1FA9B} Screwdriver','\u{1F3BE} Ball'],1,'Yes! A screwdriver!'),
+     P_('The robot needs power! What gives power?',['\u{1F34C} Banana','\u{1F9F8} Teddy','\u{1F50B} Battery'],2,'Yes! A battery gives power!')]},
+   {n:'Fix the Wheel',g:'\u{1F6DE}',h:'#2f7df6',c:0x5ab8ff,start:(St,H)=>{H.lk=1;H.drive=0},items:[
+     S_('Oh no! The robot car lost a wheel!','\u{1F697}'),
+     C_('Tap to push the wheel back on!',3,'\u{1F6DE}','The wheel is back on!',{w:'Push!',on:(n,St,H)=>{H.lk=1-n/3;tone(200,260,.12,'square',.03)}}),
+     C_('Now tighten the bolts! Tap four times.',4,'\u{1F529}','Tight and safe!',{w:'Twist!',on:()=>tone(900,700,.08,'square',.03),act:'scrub'}),
+     S_('Vroom vroom! The robot car can drive again!','\u{1F3CE}️',{fx:(St,H)=>{H.drive=3;tone(90,160,1.5,'sawtooth',.03)},act:'cheer'})]},
+   {n:'Shape Slots',g:'\u{1F537}',h:'#9a5cf6',c:0xc08bff,items:[
+     'Robot parts fit in the right shape hole!',
+     P_('Which piece fits the round hole?',['\u{1F53A} Triangle','⚪ Circle','\u{1F7E6} Square'],1,'Yes! Round fits round!'),
+     P_('Which piece fits the square hole?',['\u{1F7E6} Square','⚪ Circle','⭐ Star'],0,'Yes! Square fits square!'),
+     P_('Which piece fits the triangle hole?',['⭐ Star','\u{1F7E6} Square','\u{1F53A} Triangle'],2,'Yes! All the parts fit!')]},
+   {n:'Charge Up',g:'\u{1F50B}',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>{H.chg=0},items:[
+     S_('This robot battery is empty. Let’s charge it!','\u{1FAAB}'),
+     C_('Tap to charge! Fill it all the way up!',5,'⚡','Full power! Beep beep!',{w:'Charge!',on:(n,St,H)=>{H.chg=n;tone(400+n*150,500+n*150,.15,'sine',.05)}}),
+     S_('Now the robot can play all day! Zoom!','\u{1F916}',{act:'spin'})]}],
+  out:{x:-44,z:55,ry:Math.PI,w:10,d:8,h:5,wall:0xeceff1,trim:0xf57c00,trim2:0x37474f,sign:'ROBOT GARAGE',c1:'#f57c00',c2:'#37474f',e:'\u{1F527}',roof:'saw',roofC:0x546e7a,winE:'\u{1F916}\u{1F529}',doorC:'#f57c00',
+    extra:(S,mT,mT2,WW,WD,WH,dy)=>{for(let k=0;k<6;k++)dy(S,B(.05,3,.02),MS(0x37474f),-WW/2-.01,1.6,-2.5+k*.6).rotation.y=0}}});
+// ---------------- COFFEE SHOP ----------------
+learnRoom({key:'cafe',name:'Coffee Shop',btn:'ENTER COFFEE SHOP',hex:'#8d6e63',glyph:'☕',trophy:'Cafe Star!',tcol:0xa1887f,dress:['apron'],dcol:0x4e342e,
+  welcome:'Welcome to the coffee shop! I am Mocha. We make cocoa, milk and muffins here!',cheer:'You are a cafe star! Thank you for helping me!',
+  wall:['#f3e5d8','#fffaf4','☕\u{1F9C1}\u{1F950}\u{1F95B}\u{1F36A}','#5d4037'],floor:['wood','#a1887f','#8d6e63'],trim:0x8d6e63,light:[0xfff1e0,0xa89080,1.0],
+  props(R,K){const H={};
+    // cups (lesson 1)
+    {const s=SL(5,0);H.cups=[];for(let i=0;i<3;i++){const x=s.sx-.25+i*.25;K.cyl(.09,.07,.18,0xffffff,x,.92,s.sz);const f=K.cyl(.08,.08,.01,0x6d3b1e,x,.84,s.sz,{dyn:true});f.geometry.translate(0,.005,0);H.cups.push(f)}H.fill=[0,0,0]}
+    // latte cup (lesson 3)
+    {const s=SL(5,2);K.cyl(.22,.15,.2,0xffffff,s.sx,.94,s.sz);K.cyl(.2,.2,.01,0xc8a27a,s.sx,1.04,s.sz);H.art=K.flat('❤️',s.sx,1.05,s.sz,.24,{rx:-Math.PI/2,dyn:true});H.art.visible=false}
+    // espresso machine
+    K.box(1.2,.9,.6,0xc0c6cc,6.8,1.45,1,{m:{metalness:.7,roughness:.3}});K.counter(6.8,1,1,3.6,1.0,0x5d4037,0x2b2b2b);H.steam=[6.8,1.95,1];
+    K.counter(-6.8,1,1,3.6,1.0,0x5d4037,0x2b2b2b);for(let i=0;i<4;i++)K.emo(['\u{1F9C1}','\u{1F950}','\u{1F369}','\u{1F36A}'][i],-6.8,1.25,-.2+i*.8,.36);
+    for(const [x,z] of [[-5,5],[5,5]]){K.cyl(.5,.5,.05,0x8d6e63,x,.72,z);K.cyl(.05,.07,.72,0x333333,x,.36,z);K.emo('☕',x,.92,z,.3);K.col(x,z,1.1,1.1,.75)}K.poster('☕',0,2.6,5.95,Math.PI,1.1);return H},
+  amb(dt,tt,H){H.cups.forEach((f,i)=>{f.scale.y+=((H.fill[i]?16:1)-f.scale.y)*Math.min(1,dt*2)});if(Math.random()<dt*2)wsPuff(H.steam[0],H.steam[1],H.steam[2],2,0,.2,.6)},
+  onEnter(H){H.fill=[0,0,0];H.art.visible=false},
+  lessons:[
+   {n:'Pour & Count',g:'☕',h:'#8d6e63',c:0xc8a27a,start:(St,H)=>{H.fill=[0,0,0]},items:[
+     S_('Let’s pour warm cocoa for our friends!','\u{1F95B}'),
+     C_('Pour three cups. Tap to pour!',3,'☕','Three cups of cocoa!',{w:'Pour!',on:(n,St,H)=>{H.fill[n-1]=1;SND.splash()}}),
+     P_('How many cups did we pour?',['2️⃣ Two','3️⃣ Three','4️⃣ Four'],1,'Yes! Three cups!'),
+     'Careful! Warm drinks are hot. Blow on them first. Whoo!']},
+   {n:'Hot or Cold',g:'\u{1F9CA}',h:'#1fb5d8',c:0x7fe9ff,items:[
+     'Some things are hot. Some things are cold!',
+     P_('Is hot cocoa hot or cold?',['\u{1F525} Hot','❄️ Cold'],0,'Yes! Hot cocoa is hot!',{s:'☕'}),
+     P_('Is ice cream hot or cold?',['\u{1F525} Hot','❄️ Cold'],1,'Yes! Ice cream is cold. Brrr!',{s:'\u{1F366}'}),
+     P_('Is soup hot or cold?',['\u{1F525} Hot','❄️ Cold'],0,'Yes! Soup is hot!',{s:'\u{1F372}'}),
+     P_('Is lemonade with ice hot or cold?',['\u{1F525} Hot','❄️ Cold'],1,'Yes! Icy cold!',{s:'\u{1F9CA}'})]},
+   {n:'Latte Art',g:'❤️',h:'#e8344e',c:0xff6b6b,start:(St,H)=>{H.art.visible=false},items:[
+     'Mocha can make pictures in the milk foam!',
+     P_('Let’s make a heart! Which one is a heart?',['⭐ Star','❤️ Heart','⚪ Circle'],1,'A heart! I love it!',{ok:(St,H)=>{H.art.material=emoFlatM('❤️');H.art.visible=true}}),
+     P_('Now make a star!',['⭐ Star','\u{1F53A} Triangle','❤️ Heart'],0,'A star! Twinkle twinkle!',{ok:(St,H)=>{H.art.material=emoFlatM('⭐')}}),
+     P_('Now a circle!',['\u{1F7E6} Square','❤️ Heart','⚪ Circle'],2,'A round circle! Beautiful!',{ok:(St,H)=>{H.art.material=emoFlatM('⚪')}})]},
+   {n:'Kind Words',g:'\u{1F64F}',h:'#2fae3a',c:0x6bdc5c,items:[
+     'Kind words make everyone smile.',
+     P_('When we ask for a muffin, we say...?',['\u{1F64F} Please','\u{1F620} Give me!'],0,'Yes! Please!',{s:'\u{1F9C1}'}),
+     P_('When we get our muffin, we say...?',['\u{1F60A} Thank you!','\u{1F636} Nothing'],0,'Yes! Thank you!'),
+     P_('A friend has no snack. What can we do?',['\u{1F91D} Share','\u{1F648} Hide it'],0,'Yes! Sharing is kind!')]},
+   {n:'Bake Muffins',g:'\u{1F9C1}',h:'#9a5cf6',c:0xc08bff,items:[
+     S_('Let’s bake blueberry muffins!','\u{1F9C1}'),
+     C_('Put five blueberries in. Tap!',5,'\u{1FAD0}','Five blueberries!',{w:'Berry'}),
+     S_('Into the oven... it smells so good... Ding!','\u{1F525}',{act:'cheer',fx:()=>setTimeout(()=>tone(1568,1568,.6,'sine',.08),1800)}),
+     P_('What shape is the top of a muffin?',['⚪ Round','\u{1F53A} Pointy','\u{1F7E6} Square'],0,'Yes! Round and puffy!')]}],
+  out:{x:9.5,z:85,ry:Math.PI,w:9,d:7,h:4.4,wall:0xf3e5d8,trim:0x6d4c41,trim2:0xffffff,sign:'COFFEE',c1:'#6d4c41',c2:'#a1887f',e:'☕',roof:'flat',awn:0x6d4c41,winE:'☕\u{1F9C1}',doorC:'#6d4c41'}});
+// ---------------- BOOKSTORE ----------------
+learnRoom({key:'books',name:'Bookstore',hex:'#5c6bc0',glyph:'\u{1F4DA}',trophy:'Super Reader!',tcol:0x7986cb,dress:['glasses'],
+  welcome:'Welcome to the bookstore! I am Page. I love books and letters and stories!',cheer:'You are a super reader! Books are so much fun!',
+  wall:['#e0e4ff','#f7f8ff','\u{1F4DA}\u{1F524}⭐\u{1F4D6}\u{1F319}','#3949ab'],floor:['wood','#b07c52','#9c6b44'],trim:0x5c6bc0,light:[0xfff7ea,0xa8a090,1.05],
+  props(R,K){const H={};K.shelf(-8.6,-.5,4.6,Math.PI/2,['\u{1F4D5}\u{1F4D7}\u{1F4D8}\u{1F4D9}','\u{1F4D8}\u{1F4D5}\u{1F4D2}','\u{1F4D7}\u{1F4D9}\u{1F4D5}','\u{1F4DA}']);K.shelf(8.6,-.5,4.6,-Math.PI/2,['\u{1F4D9}\u{1F4D8}\u{1F4D7}','\u{1F4D5}\u{1F4D2}','\u{1F4DA}\u{1F4D8}','\u{1F4D7}\u{1F4D5}']);
+    // giant letter B (lesson 1)
+    {const s=SL(5,0);const c=cvTex(256,256,(g)=>{g.fillStyle='#ffffff';g.font='bold 230px "Baloo 2",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=16;g.strokeStyle='#3949ab';g.strokeText('Bb',128,140);g.fillStyle='#ff7043';g.fillText('Bb',128,140)});
+      H.B=K.plane(1.2,1.2,new THREE.MeshBasicMaterial({map:c,transparent:true,toneMapped:false,side:THREE.DoubleSide}),s.sx+.1,1.75,s.sz+.8,{ry:Math.PI,dyn:true})}
+    // storybook (lesson 3)
+    {const s=SL(5,2);const pg=cvTex(512,256,()=>{});H.pgT=pg;H.pg=(e,txt)=>{const g=pg.userData.g;g.fillStyle='#fffdf3';g.fillRect(0,0,512,256);g.fillStyle='#e8dcc0';g.fillRect(254,0,4,256);g.font='120px '+EMOFONT;g.textAlign='center';g.textBaseline='middle';g.fillText(e,128,130);
+        g.fillStyle='#3a3a5a';g.font='bold 30px "Baloo 2",sans-serif';const w=txt.split(' ');let line='',y=70;for(const x of w){if(g.measureText(line+x).width>220){g.fillText(line,384,y);line='';y+=36}line+=x+' '}g.fillText(line,384,y);pg.needsUpdate=true};
+      K.box(.1,1,.1,0x6d4c41,s.sx+.1,.5,s.sz+.75);H.book=K.plane(1.4,.7,new THREE.MeshBasicMaterial({map:pg,toneMapped:false,side:THREE.DoubleSide}),s.sx+.1,1.25,s.sz+.75,{ry:Math.PI,rx:.35,dyn:true});H.pg('\u{1F4D6}','The Little Red Robot');H.flip=0}
+    for(const [x,z,c] of [[-5.5,5,0xff7043],[5.5,5,0x26a69a]]){K.sph(.45,c,x,.3,z).scale.set(1,.65,1);K.col(x,z,.9,.9,.5)}K.cyl(1.6,1.6,.02,0xffd54f,0,.012,4.9);K.poster('\u{1F319}',0,2.7,5.95,Math.PI,.9);return H},
+  amb(dt,tt,H){H.B.rotation.y=Math.PI+Math.sin(tt*1.2)*.25;H.flip=Math.max(0,H.flip-dt*3);H.book.rotation.z=Math.sin(H.flip*Math.PI)*.2},
+  onEnter(H){H.pg('\u{1F4D6}','The Little Red Robot')},
+  lessons:[
+   {n:'Letter B',g:'\u{1F171}️',h:'#ff7043',c:0xff9a6a,items:[
+     S_('Today’s letter is B! B says buh, buh, buh.','\u{1F171}️'),
+     P_('Which one starts with B? Buh...',['\u{1F431} Cat','\u{1F41D} Bee','\u{1F34E} Apple'],1,'Yes! Bee! Buh, buh, bee!'),
+     P_('Which one starts with B?',['\u{1F436} Dog','⚽ Ball','\u{1F41F} Fish'],1,'Yes! Ball! Buh, buh, ball!'),
+     P_('One more! Which starts with B?',['\u{1F34C} Banana','\u{1F319} Moon','☀️ Sun'],0,'Yes! Banana! You know the letter B!')]},
+   {n:'Rhyme Time',g:'\u{1F3B5}',h:'#9a5cf6',c:0xc08bff,items:[
+     S_('Words that sound the same at the end rhyme! Cat, hat! Cat, hat!','\u{1F431}'),
+     P_('What rhymes with BEE?',['\u{1F333} Tree','\u{1F436} Dog','\u{1F697} Car'],0,'Yes! Bee, tree!',{s:'\u{1F41D}'}),
+     P_('What rhymes with CAKE?',['\u{1F355} Pizza','\u{1F40D} Snake','\u{1F9E6} Sock'],1,'Yes! Cake, snake!',{s:'\u{1F382}'}),
+     P_('What rhymes with MOUSE?',['\u{1F3E0} House','\u{1F34C} Banana','\u{1F31E} Sun'],0,'Yes! Mouse, house!',{s:'\u{1F42D}'})]},
+   {n:'Story Time',g:'\u{1F4D6}',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>H.pg('\u{1F4D6}','The Little Red Robot'),items:[
+     S_('Story time! This story is called The Little Red Robot.','\u{1F4D6}'),
+     S_('Once upon a time, a little red robot named Pip lived in a sunny garden.',null,{fx:(St,H)=>{H.flip=1;tone(900,1300,.12,'sine',.03);H.pg('\u{1F916}','Pip lived in a sunny garden.')}}),
+     S_('Every night, Pip looked up at the moon. I want to touch the moon, said Pip.',null,{fx:(St,H)=>{H.flip=1;H.pg('\u{1F319}','Pip wanted to touch the moon.')}}),
+     S_('A friendly bird said: Let’s build a tall tower of blocks!',null,{fx:(St,H)=>{H.flip=1;H.pg('\u{1F426}','Let’s build a tower!')}}),
+     C_('Help Pip build the tower! Tap three blocks.',3,'\u{1F9F1}','Up, up, up!',{w:'Block',fx:(St,H)=>{H.flip=1;H.pg('\u{1F9F1}','One, two, three blocks!')}}),
+     S_('Pip climbed up and waved. Hello, moon! The moon smiled back. The end.',null,{fx:(St,H)=>{H.flip=1;H.pg('\u{1F31D}','Hello, moon! The end.')}}),
+     P_('What did Pip want to touch?',['\u{1F319} The moon','\u{1F41F} A fish','\u{1F697} A car'],0,'Yes! The moon! You listened so well!')]},
+   {n:'Find the Book',g:'\u{1F4DA}',h:'#e53935',c:0xff6b6b,items:[
+     'Let’s find books by their color!',
+     P_('Find the blue book!',['\u{1F4D5} Red','\u{1F4D8} Blue','\u{1F4D7} Green'],1,'Yes! The blue book!'),
+     P_('Find the green book!',['\u{1F4D7} Green','\u{1F4D9} Orange','\u{1F4D5} Red'],0,'Yes! The green book!'),
+     P_('Find the orange book!',['\u{1F4D8} Blue','\u{1F4D5} Red','\u{1F4D9} Orange'],2,'Yes! The orange book!')]},
+   {n:'Opposites',g:'↕️',h:'#1fb5d8',c:0x7fe9ff,items:[
+     'Opposites are things that are different, like big and little!',
+     P_('Which one is big?',['\u{1F418} Elephant','\u{1F41C} Ant'],0,'Yes! The elephant is big!'),
+     P_('Which arrow points up?',['⬇️','⬆️'],1,'Yes! Up, up, up!'),
+     P_('Which book is open?',['\u{1F4D5} Closed','\u{1F4D6} Open'],1,'Yes! Open! Let’s read it!'),
+     P_('Which one is hot?',['❄️ Snow','☀️ Sun'],1,'Yes! The sun is hot!')]}],
+  out:{x:21,z:55,ry:Math.PI,w:9,d:7,h:4.8,wall:0xe8eaf6,trim:0x3949ab,trim2:0xffb300,sign:'BOOKS',c1:'#3949ab',c2:'#7986cb',e:'\u{1F4DA}',roof:'tower',roofC:0x3949ab,winE:'\u{1F4D6}\u{1F4DA}',doorC:'#3949ab'}});
+
+// ================= EARTH TOWN STREETS: roads, sidewalks, crosswalks, lights, stop signs, park, toy cars =================
+{const E=DECOR.earth,y0=.055;
+  const rT=cvTex(256,256,(g,w,h)=>{g.fillStyle='#3a3c40';g.fillRect(0,0,w,h);for(let i=0;i<3000;i++){const v=48+Math.random()*36|0;g.fillStyle=`rgb(${v},${v},${v+3})`;g.fillRect(Math.random()*w,Math.random()*h,1.5,1.5)}
+    g.fillStyle='#ecece4';g.fillRect(0,10,w,6);g.fillRect(0,h-16,w,6);g.fillStyle='#f2c31f';for(let x=0;x<w;x+=64)g.fillRect(x+8,h/2-3,40,6)});rT.wrapS=rT.wrapT=THREE.RepeatWrapping;
+  const mRd=new THREE.MeshStandardMaterial({map:rT,roughness:.92}),mSw=MS(0xc9c6bd,{roughness:.95}),mCurb=MS(0xe6e3da,{roughness:.9}),mW=MB(0xf4f4ee);
+  const roads=[],side=[],cross=[];
+  // a road strip from a to b (axis 'x' or 'z'), width 7, texture runs along it
+  const strip=(arr,cx,cz,len,wid,alongX,uRep)=>{const g=new THREE.PlaneGeometry(alongX?len:wid,alongX?wid:len);g.rotateX(-Math.PI/2);if(uRep){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){if(alongX)uv.setX(i,uv.getX(i)*len/uRep);else{const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,v*len/uRep,u)}}}g.translate(cx,0,cz);arr.push(g)};
+  strip(roads,0,46,142,7,true,9);strip(roads,0,76,142,7,true,9);strip(roads,0,61,23,7,false,9);strip(roads,0,41,10,7,false,9);
+  for(const z of [46,76])for(const s of [-1,1]){strip(side,0,z+s*4.3,142,1.6,true)}
+  for(const s of [-1,1])strip(side,s*4.3,61,23-1.6*2+.2,1.6,false);
+  const merge=(arr,mat,y)=>{let n=0;arr.forEach(g=>n+=g.attributes.position.count);const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2),I=[];let o=0;arr.forEach(g=>{const c=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);g.index.array.forEach(k=>I.push(k+o));o+=c});
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.setIndex(I);const m=new THREE.Mesh(G,mat);m.position.y=y;m.receiveShadow=true;E.add(m);return m};
+  merge(roads,mRd,y0);merge(side,mSw,y0+.03);
+  // crosswalk stripes at every crossing
+  const cw=[];const zebra=(cx,cz,alongX)=>{for(let k=-3;k<=3;k++){const g=new THREE.PlaneGeometry(alongX?.5:2.2,alongX?2.2:.5);g.rotateX(-Math.PI/2);g.translate(cx+(alongX?k*.85:0),0,cz+(alongX?0:k*.85));cw.push(g)}};
+  for(const z of [46,76]){for(const x of [-31,31]){zebra(x-5.2,z,false);zebra(x+5.2,z,false);zebra(x,z-5.2,true);zebra(x,z+5.2,true)}zebra(-5.2,z,false);zebra(5.2,z,false)}zebra(0,51.5,true);zebra(0,70.5,true);zebra(0,40.6,true);
+  merge(cw,mW,y0+.012);
+  // street lights + stop signs + benches + town welcome sign (static, merged)
+  const S=new THREE.Group(),mPole=MS(0x3b4048,{roughness:.6,metalness:.4}),mLamp=MB(0xfff3c4),mStop=new THREE.MeshBasicMaterial({map:cvTex(128,128,(g)=>{g.fillStyle='#d32f2f';g.beginPath();for(let i=0;i<8;i++){const a=i/8*TAU+TAU/16;g.lineTo(64+Math.cos(a)*62,64+Math.sin(a)*62)}g.fill();g.strokeStyle='#fff';g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.font='bold 34px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',64,66)}),toneMapped:false});
+  const lamp=(x,z,ry)=>{dy(S,cyl(.07,.09,4.6,8),mPole,x,2.3,z);const a=dy(S,B(.08,.08,1.2),mPole,x+Math.sin(ry)*.6,4.55,z+Math.cos(ry)*.6);a.rotation.y=ry;dy(S,B(.36,.1,.5),mLamp,x+Math.sin(ry)*1.15,4.5,z+Math.cos(ry)*1.15).rotation.y=ry};
+  for(const z of [46,76])for(let x=-62;x<=62;x+=16){if(Math.abs(Math.abs(x)-31)<6||Math.abs(x)<6)continue;lamp(x,z-5.4,0);lamp(x+8,z+5.4,Math.PI)}
+  const stop=(x,z,ry)=>{dy(S,cyl(.04,.04,2.2,8),mPole,x,1.1,z);const p=dy(S,new THREE.CircleGeometry(.36,8),mStop,x+Math.sin(ry)*.03,2.2,z+Math.cos(ry)*.03);p.rotation.y=ry;p.rotation.z=TAU/16};
+  for(const z of [46,76])for(const x of [-31,31]){stop(x-4.4,z-4.4,Math.PI);stop(x+4.4,z+4.4,0)}stop(-4.4,51,Math.PI);stop(4.4,71,0);
+  const mBench=MS(0x8b5a2b,{roughness:.7});const bench=(x,z,ry)=>{const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=ry;S.add(b);dy(b,B(1.6,.08,.45),mBench,0,.45,0);dy(b,B(1.6,.4,.06),mBench,0,.75,-.22);for(const s of [-.7,.7])dy(b,B(.06,.45,.4),mPole,s,.22,0);COL.push({t:'box',x,z,w:1.7,d:1.7,h:.5,only:'earth'})};
+  // park between the two streets: grass is already there; add a fountain, benches, flower beds and a few trees
+  {const F=new THREE.Group();F.position.set(-12,0,64);S.add(F);dy(F,cyl(2.2,2.4,.5,28),MS(0xd8d4c8,{roughness:.8}),0,.25,0);dy(F,cyl(.4,.5,1.4,16),MS(0xd8d4c8),0,.7,0);dy(F,cyl(1,1,.2,20),MS(0xd8d4c8),0,1.45,0);COL.push({t:'box',x:-12,z:64,w:4.6,d:4.6,h:.55,only:'earth'})}
+  {const F=new THREE.Group();F.position.set(12,0,64);S.add(F);const mF=MS(0x795548,{roughness:.9});dy(F,B(5,.3,2.2),mF,0,.15,0);COL.push({t:'box',x:12,z:64,w:5,d:2.2,h:.35,only:'earth'})}
+  bench(-17,61,Math.PI/2);bench(-7,61,-Math.PI/2);bench(17,66,-Math.PI/2);
+  // welcome arch where the field meets Main Street
+  {const tex=townSign('BEEP TOWN','#ff7a1a','#e53935','\u{1F3D8}️');for(const s of [-1,1])dy(S,B(.5,4.6,.5),MS(0xffc400,{roughness:.5}),s*4.2,2.3,40);dy(S,B(9,1.2,.3),MS(0xffc400),0,5.0,40);dy(S,new THREE.PlaneGeometry(8.4,1.05),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),0,5.0,40.16);dy(S,new THREE.PlaneGeometry(8.4,1.05),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),0,5.0,39.84).rotation.y=Math.PI;
+    for(const s of [-1,1])COL.push({t:'box',x:s*4.2,z:40,w:.6,d:.6,h:4.6,only:'earth'})}
+  for(const [x,z] of [[-22,66],[-6,69],[6,69],[22,66],[-40,64],[40,64],[-52,64],[52,64],[-44,86],[44,86],[0,92],[-40,92],[40,92]]){const tr=new THREE.Group();dy(tr,cyl(.14,.2,2.2,8),MS(0x5b3a22,{roughness:.9}),0,1.1,0);for(let j=0;j<4;j++)dy(tr,new THREE.IcosahedronGeometry(.9+j*.1,1),MS([0x3f6e2e,0x4d7d34][j%2],{roughness:.85}),(j%2-.5)*.8,2.6+(j>>1)*.7,((j>>1)-.5)*.8);tr.position.set(x,0,z);S.add(tr);COL.push({t:'box',x,z,w:.5,d:.5,h:2.5,only:'earth'})}
+  for(let i=0;i<10;i++){const q=dy(S,PL1,emoFlatM(['\u{1F337}','\u{1F33C}','\u{1F33B}','\u{1F339}'][i%4]),12-2.1+i*.47,.62,64+(i%2-.5)*.7);q.scale.set(.5,.5,1);q.rotation.y=i%2?.3:-.3}
+  bakeTo(S,E);
+  // park water + flowers (dynamic bits)
+  {const wtr=new THREE.Mesh(new THREE.CircleGeometry(2.0,28),new THREE.MeshStandardMaterial({color:0x4fb3ff,roughness:.1,metalness:.2}));wtr.rotation.x=-Math.PI/2;wtr.position.set(-12,.48,64);E.add(wtr);
+    const jet=emoSp(E,'\u{1F4A7}',-12,2.0,64,.5);
+    ANIM.push((dt,tt)=>{if(W.id!=='earth')return;jet.position.y=1.9+Math.abs(Math.sin(tt*2.2))*.35})}
+  // toy cars that drive round the town loop and stop for BeepBoop
+  const loop=[[-29.2,47.7],[29.2,47.7],[29.2,74.3],[-29.2,74.3]],segL=[],LL=(()=>{let s=0;for(let i=0;i<4;i++){const a=loop[i],b=loop[(i+1)%4];const l=Math.hypot(b[0]-a[0],b[1]-a[1]);segL.push(l);s+=l}return s})();
+  const at=(s,out)=>{s=((s%LL)+LL)%LL;for(let i=0;i<4;i++){if(s<=segL[i]){const a=loop[i],b=loop[(i+1)%4],k=s/segL[i];out[0]=a[0]+(b[0]-a[0])*k;out[1]=a[1]+(b[1]-a[1])*k;return out}s-=segL[i]}return out};
+  const cars=[0xe53935,0x1e88e5,0xffc400].map((c,i)=>{const g=new THREE.Group(),bd=new THREE.Group(),mP=MS(c,{roughness:.35,metalness:.2});dy(bd,rbox(1.7,.6,3.2,.22),mP,0,.62,0);dy(bd,rbox(1.4,.5,1.6,.22),MS(0xbfe6ff,{roughness:.1}),0,1.1,-.1);dy(bd,rbox(1.42,.08,1.4,.04),mP,0,1.37,-.1);
+      for(const sx of [-.78,.78])for(const sz of [-1.05,1.05]){const w=dy(bd,cyl(.32,.32,.24,14),MS(0x222222,{roughness:.8}),sx,.32,sz);w.rotation.z=Math.PI/2}for(const sx of [-.5,.5])dy(bd,new THREE.CircleGeometry(.13,12),MB(0xfff3b0),sx,.7,1.61);
+      [-.3,.3].map(sx=>dy(bd,new THREE.CircleGeometry(.12,14),MB(0x1d1d2b),sx,1.1,.72));const bd2=new THREE.Group();bakeTo(bd,bd2);g.add(bd2);E.add(shad(g));return{g,bd:bd2,s:i*LL/3,v:3.5,beep:0}});
+  const p0=[0,0],p1=[0,0];
+  ANIM.push((dt,tt)=>{if(!W||W.id!=='earth'||insideLab)return;const R=robot.position;for(const c of cars){at(c.s,p0);at(c.s+1.2,p1);const fx=p1[0]-p0[0],fz=p1[1]-p0[1],fl=Math.hypot(fx,fz)||1;let tv=3.5;
+      const rx=R.x-p0[0],rz=R.z-p0[1],ah=(rx*fx+rz*fz)/fl,lat=Math.abs(rx*fz-rz*fx)/fl;if(ah>-1.5&&ah<7.5&&lat<2.8){tv=0;if(c.v>1&&tt>c.beep){c.beep=tt+6;tone(660,660,.12,'square',.03);tone(660,660,.12,'square',.03,.2)}}
+      for(const o of cars){if(o===c)continue;const d=((o.s-c.s)%LL+LL)%LL;if(d<6)tv=0}
+      c.v+=(tv-c.v)*Math.min(1,dt*(tv<c.v?4:1.2));c.s+=c.v*dt;c.g.position.set(p0[0],0,p0[1]);const ya=Math.atan2(fx,fz);c.g.rotation.y+=wrapA(ya-c.g.rotation.y)*Math.min(1,dt*6);c.bd.position.y=Math.abs(Math.sin(tt*9+c.s))*.025*Math.min(1,c.v)}})}
+
+//@@MORE_TOWN@@
 }
 
 } // ---------------------------------------------------------------- end build
@@ -2804,7 +3497,7 @@ function labSeqStep(dt){const q=labSeq,pos=robot.position,fade=$('fade');q.t+=dt
       const F=q.dir==='in'?xDoor().frame:(outDoor(room)||{}).frame;q.F2=F;setDoorOpen(F,1)}}
   else if(q.ph==='arrive'){fade.style.opacity=Math.max(0,1-q.t/.45);setDoorOpen(q.F2,Math.max(0,1-q.t/.7));if(q.t>.75){setDoorOpen(q.F2,0);fade.style.opacity=0;labSeq=null}}}
 function noiseWhoosh(){tone(300,620,.35,'sine',.05);tone(180,90,.4,'triangle',.04,.05)}
-function labStep(dt){const pos=robot.position;if(labSeq)labSeqStep(dt);
+function labStep(dt){const pos=robot.position;LXframe(dt);if(labSeq)labSeqStep(dt);
   {const bd=$('bDoor'),show=!!labOffer&&!labSeq&&!gameOver&&!armBusy();bd.classList.toggle('show',show);if(show)bd.textContent=labOffer==='in'?(opsOn?'ENTER HABITAT':ROOMS[offerRoom]?ROOMS[offerRoom].btn:'ENTER LAB'):'GO OUTSIDE'}
   if(labOffer){const D=labOffer==='in'?outDoor(offerRoom):xDoor();doorMark.position.set(D.x,surfaceAt(D.x,D.z)+.06,D.z);doorMark.visible=true;doorMark.scale.setScalar(1+Math.sin(t*6)*.1)}else doorMark.visible=false;
   if(!insideLab){wsOutside(dt);studioOutside(dt);return}if(ROOMS[room]&&ROOMS[room].step)ROOMS[room].step(dt);const lx=pos.x-IX,lz=pos.z-IZ;
@@ -3164,7 +3857,7 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
     if(k>=1){climb=null;lastG=c.y1-h;squash=c.up?.04:.08;puff(pos.x,c.y1-h,pos.z,10,.5)}
   }else if(grounded){
     let tF,tL,tW;
-    if(easy){if(eMag>0){const diff=wrapA(eHead-yaw);tW=Math.max(-M.w*1.4,Math.min(M.w*1.4,diff*3.2));tF=eMag*M.v*Math.max(0,Math.cos(diff))**2;tL=0}else{tF=tL=tW=0}}
+    if(easy){if(eMag>0){const diff=wrapA(eHead-yaw);tW=Math.max(-M.w*1.4,Math.min(M.w*1.4,diff*3.2));tF=eMag*M.v*Math.max(0,Math.cos(diff))**2*(goTo&&!insideLab?Math.min(2.6,Math.max(1,(Math.hypot(goTo.x-pos.x,goTo.z-pos.z)-4)/5)):1);tL=0}else{tF=tL=tW=0}}
     else{tF=my*M.v;tL=-mx*M.v*.55;tW=-turn*M.w}
     if(sitting){tF=tL=0;tW=easy?0:-turn*.6}
     vF=toward(vF,tF,(Math.abs(tF)>Math.abs(vF)&&Math.sign(tF)===Math.sign(vF||tF)?2.2:3.6)*dt);
@@ -3303,7 +3996,7 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
   renderer.render(scene,cam)}
 const _pv=new THREE.Vector3(),_pN=new THREE.Vector3(0,0,1),_pI=new THREE.Matrix4(),_pR=new THREE.Matrix4().makeRotationY(Math.PI),_pS=new THREE.Vector2();
 function shopPortal(){const P=SHOP_PORTAL;if(!P)return;let R=null,bd=45;
-  for(const k of ROOM_LIST){const Q=ROOMS[k];if(!Q.pmesh||!Q.door||!Q.exit)continue;Q.pmesh.visible=false;if(insideLab||!W||W.id!=='earth'||opsOn)continue;if((Q.door.frame.userData.open||0)<=.01)continue;const d=Math.hypot(cam.position.x-Q.door.x,cam.position.z-Q.door.z);if(d<bd){bd=d;R=Q}}
+  for(const k of ROOM_LIST){const Q=ROOMS[k];if(!Q.pmesh||!Q.door||!Q.exit)continue;Q.pmesh.visible=false;if(insideLab||!W||W.id!==(Q.world||'earth')||opsOn)continue;if((Q.door.frame.userData.open||0)<=.01)continue;const d=Math.hypot(cam.position.x-Q.door.x,cam.position.z-Q.door.z);if(d<bd){bd=d;R=Q}}
   if(!R)return;const fr=R.door.frame,EX=R.exit,G=R.grp;
   renderer.getDrawingBufferSize(_pS);const w=Math.max(4,_pS.x*.6|0),h=Math.max(4,_pS.y*.6|0);if(P.rt.width!==w||P.rt.height!==h)P.rt.setSize(w,h);P.mat.uniforms.res.value.copy(_pS);
   cam.updateMatrixWorld();fr.updateMatrixWorld(true);G.updateMatrixWorld(true);EX.updateMatrixWorld(true);
