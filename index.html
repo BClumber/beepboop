@@ -265,7 +265,7 @@ const fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1+5,z*2.1+3)*.28+vn(x*4.3+11,z*4.3+7)*.17;
 let HILL=1;
 var insideLab=false,camLk=null,_lk=null;let IX=3000,IZ=0,LHX=7,LHZ=5,ICEIL=3.6;var LCOL=[];
 function labSurf(x,z,r){const lx=x-IX,lz=z-IZ;if(Math.abs(lx)>LHX-.15-r||Math.abs(lz)>LHZ-.15-r)return 9;let s=0;for(const c of LCOL)if(Math.abs(lx-c.x)<=c.w/2+r&&Math.abs(lz-c.z)<=c.d/2+r&&c.h>s)s=c.h;return s}
-function terrainH(x,z,hill=HILL){if(insideLab&&x>2000)return 0;if(!hill)return 0;const dx=Math.max(0,Math.abs(x)-26),dz=Math.max(0,-18-z,z-36);let dd=Math.hypot(dx,dz);if(hill===1.1)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-64),Math.max(0,38-z,z-94)));const k=sm(Math.min(1,dd/18));
+function terrainH(x,z,hill=HILL){if(insideLab&&x>2000)return 0;if(!hill)return 0;const dx=Math.max(0,Math.abs(x)-26),dz=Math.max(0,-18-z,z-36);let dd=Math.hypot(dx,dz);if(hill===1.1)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-64),Math.max(0,38-z,z-94)));else if(hill===2.4)dd=Math.min(dd,Math.hypot(Math.max(0,Math.abs(x)-32),Math.max(0,-46-z,z+16)));const k=sm(Math.min(1,dd/18));
   return k*hill*((fbm(x*.02,z*.02)-.45)*7+(vn(x*.2,z*.2)-.5)*.45)}
 const gGeo=new THREE.PlaneGeometry(440,440,200,200);gGeo.rotateX(-Math.PI/2);
 const gMat=new THREE.MeshStandardMaterial({map:regolith,roughness:1});
@@ -1102,7 +1102,7 @@ function setWorld(id){if(started&&W&&W.id===id)return;labHold=false;if(labSeq){l
   ON_GROUND.forEach(e=>e.o.position.y=terrainH(e.x,e.z)+e.off);
   skyMat.uniforms.top.value.copy(lin(W.top));skyMat.uniforms.hor.value.copy(lin(W.hor));scene.fog=new THREE.Fog(lin(W.hor),W.fog[0],W.fog[1]);
   if(!TEXN)TEXN={reg:normalFrom(regolith.image,4,26),grass:normalFrom(grass.image,2.5,45),deck:normalFrom(deck.image,2,100),candy:normalFrom(candyTex.image,1.2,60)};gMat.map=TEX[W.tex];gMat.normalMap=TEXN[W.tex];gMat.color.copy(lin(W.ground));gMat.needsUpdate=true;mRock.color.copy(lin(W.rock));dMat.color.copy(lin(W.dustC));
-  rocks.visible=W.id!=='zero';rocks.children.forEach(r=>r.visible=!(W.id==='earth'&&Math.abs(r.position.x)<80&&r.position.z>34&&r.position.z<110));stars.visible=!!W.stars;sun.color.copy(lin(W.sun[0]));sun.intensity=W.sun[1];
+  rocks.visible=W.id!=='zero';rocks.children.forEach(r=>r.visible=!((W.id==='earth'&&Math.abs(r.position.x)<80&&r.position.z>34&&r.position.z<110)||(W.id==='mars'&&Math.abs(r.position.x)<34&&r.position.z>-48&&r.position.z<-15)||(W.id==='zoo'&&TOWN_SPOTS.some(([x,z])=>Math.hypot(r.position.x-x,r.position.z-z)<8))));stars.visible=!!W.stars;sun.color.copy(lin(W.sun[0]));sun.intensity=W.sun[1];
   hemi.color.copy(lin(W.hemi[0]));hemi.groundColor.copy(lin(W.hemi[1]));hemi.intensity=W.hemi[2]*.55;mHab.color.copy(lin(W.hab));
   sunDisc.scale.setScalar(W.id==='mars'?10:16);
   planet.visible=!!W.planet;if(W.planet){planet.scale.setScalar(W.planet[0]);planet.position.set(W.planet[1],W.planet[2],W.planet[3])}
@@ -1455,7 +1455,7 @@ const sparkT={v:0};
 const LAB_COL=LCOL,LAB_STN=STN,SCOL=[],WSTN=[];const SX=6000,SZ=0,SHX=13,SHZ=9,SCEIL=5.2;
 let wsPuff=()=>{};let room='lab',offerRoom='lab',SHOP_DOOR=null,SHOP_PORTAL=null,shopExitFrame=null,wsHouse=null,gearOn=false,wsParty=0;const wsDone={};
 /* every walk-in room on Earth (wood shop + the three studios) is registered here: interior box, collisions, lessons, doors, lighting */
-const ROOMS={},ROOM_LIST=[];const DOGP={on:0,y:0,rx:0,ry:0,rz:0};let roomPts=()=>{},studioOutside=()=>{},LXframe=()=>{};
+const ROOMS={},ROOM_LIST=[];const DOGP={on:0,y:0,rx:0,ry:0,rz:0};let roomPts=()=>{},studioOutside=()=>{},LXframe=()=>{};const TOWN_SPOTS=[[27,57],[-30,-38],[30,-36]];
 function hideRooms(){for(const k in ROOMS)ROOMS[k].grp.visible=false}
 function earthDoors(){return W&&!opsOn?ROOM_LIST.filter(k=>ROOMS[k].door&&(ROOMS[k].world||'earth')===W.id):[]}
 function setRoom(r){room=r;const R=ROOMS[r];if(R){IX=R.X;IZ=R.Z;LHX=R.HX;LHZ=R.HZ;ICEIL=R.CEIL;LCOL=R.COL;STN=R.STN}else{IX=3000;IZ=0;LHX=7;LHZ=5;ICEIL=3.6;LCOL=LAB_COL;STN=LAB_STN}}
@@ -2796,7 +2796,7 @@ TCH.spin=(T,St,tt)=>{const k=EZ.io(Math.min(1,(St.stT||0)/1.6));T.P.spin=TAU*k;D
 TCH.sneeze=(T,St,tt)=>{T.A1.set(.02,1.3,.2);T.P.arms=T.AR;const k=St.stT||0;if(k>1&&k<1.4){T.P.bend=.3;DOGP.rx=.2}};
 TCH.float=(T,St,tt)=>{T.P.y=.25+Math.sin(tt*1.5)*.12;T.P.sway=Math.sin(tt*.9)*.15;T.A0.set(-.55,1.2,.05);T.A1.set(.55,1.2,.05);T.P.arms=T.AA;DOGP.y=.08+Math.sin(tt*1.5+1)*.06;DOGP.rz=Math.sin(tt*.8)*.1};
 // ---- parsing a lesson config into a room station ----
-const SLOTS={4:[[-4,-1.5],[4,-1.5],[-4,2.2],[4,2.2]],5:[[-5,-1.5],[0,-1.5],[5,-1.5],[-2.6,2.2],[2.6,2.2]],6:[[-5,-1.5],[0,-1.5],[5,-1.5],[-5,2.2],[0,2.2],[5,2.2]],3:[[-4,-1.5],[4,-1.5],[0,2.2]]};
+const SLOTS={4:[[-4.5,-1.5],[4.5,-1.5],[-1.6,2.2],[1.6,2.2]],5:[[-5,-1.5],[0,-1.5],[5,-1.5],[-2.6,2.2],[2.6,2.2]],6:[[-5,-1.5],[0,-1.5],[5,-1.5],[-5,2.2],[0,2.2],[5,2.2]],3:[[-4,-1.5],[4,-1.5],[0,2.2]]};
 function addLessons(R,K,list){const sl=SLOTS[list.length]||SLOTS[6];list.forEach((L,i)=>{const [x,z]=sl[i],tz=z+1.85,steps=[],meta=[];
     for(const it of L.items){if(typeof it==='string'){steps.push([1.4,it]);meta.push({})}else{steps.push([it.t||1.2,it.say||it.pick||it.count||it.tap]);meta.push(it)}}
     const ux=0,uz=1;const St={x,z,tx:x+.05,tz,name:L.n,glyph:L.g,hex:L.h,c:L.c,steps,meta,L,px:x-.42,pz:tz+.1,sx:x+.55,sz:tz+.35,lh:1.2,ch:2.45,cd:Math.min(1.85+3.0,tz+R.HZ-.6),upd(dt,S2,tt){lessonUpd(R,S2,dt,tt)},reset(){this._ls=undefined;this.hold=false;this.ph=null;this.cheer=0;this.clapT=0}};
@@ -2885,12 +2885,12 @@ function townHouse(R,o){const wid=R.world;const hill=(WORLDS.find(w=>w.id===wid)
   if(o.cols){dy(S,B(WW+.2,.4,1.4),MS(0xf4f0e6,{roughness:.5}),0,WH+.1,WD/2+.5)}
   // door frame (static) + two sliding panels
   const W2=2.4,H=2.5,dz=WD/2+.02;dy(S,B(W2+.05,H+.03,.03),MB(0x141a2a),0,H/2,dz-.06);for(const s of [-1,1])dy(S,B(.18,H+.25,.16),mT2,s*(W2/2+.09),(H+.25)/2,dz);dy(S,B(W2+.54,.24,.16),mT2,0,H+.12,dz);
-  dy(S,B(W2+1.4,.12,1.6),mDk,0,.06,dz+.8);if(o.extra)o.extra(S,mT,mT2,WW,WD,WH,dy);
+  dy(S,B(W2+1.4,.12,1.6),mDk,0,.06,dz+.8);const keep=(o.extra&&o.extra(S,mT,mT2,WW,WD,WH,dy))||[];
   bakeTo(S,g);
   const fr=new THREE.Group();fr.position.set(0,0,dz);g.add(fr);const mP=new THREE.MeshStandardMaterial({map:doorPanelTex(o.doorC||'#2a6fd8'),roughness:.4});
   const pan=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.6,0,.05);fr.add(p);dy(p,B(1.18,H-.04,.05),mP,0,H/2,0);return p});
   const btnL=dy(fr,new THREE.CircleGeometry(.06,16),new THREE.MeshBasicMaterial({color:0x33ff88,toneMapped:false}),W2/2+.45,.97,.09);fr.userData={pan,btnL,open:0,q:.6,bx:W2/2+.45};
-  g.updateMatrixWorld(true);const ap=g.localToWorld(new THREE.Vector3(0,0,WD/2+1.3));R.door={x:ap.x,z:ap.z,frame:fr};R.lod=g.children.filter(o=>o.isMesh&&![mW,mT,mS,mR].includes(o.material));R.lod.push(fr);R.far=false;
+  g.updateMatrixWorld(true);const ap=g.localToWorld(new THREE.Vector3(0,0,WD/2+1.3));R.door={x:ap.x,z:ap.z,frame:fr};R.lod=g.children.filter(o=>o.isMesh&&![mW,mT,mS,mR,...keep].includes(o.material));R.lod.push(fr);R.far=false;
   if(o.e){const ic=emoSp(g,o.e,0,WH+(rf==='gable'?3.4:rf==='dome'?Math.min(WW,WD)*.42+1.6:rf==='tower'?1.7:1.7),0,2.2);R.icon=ic;R.iconY=ic.position.y}
   shad(g);if(R.icon)R.icon.castShadow=false;R.pmesh=dy(fr,new THREE.PlaneGeometry(2.46,2.52),SHOP_PORTAL.mesh.material,0,1.25,.006);R.pmesh.visible=false;R.pmesh.castShadow=R.pmesh.receiveShadow=false;
   const sw=Math.abs(Math.sin(o.ry||0))>.5;COL.push({t:'box',x:o.x,z:o.z,w:sw?WD:WW,d:sw?WW:WD,h:g.position.y+WH+.6,only:wid});
@@ -3408,6 +3408,189 @@ learnRoom({key:'books',name:'Bookstore',hex:'#5c6bc0',glyph:'\u{1F4DA}',trophy:'
       const rx=R.x-p0[0],rz=R.z-p0[1],ah=(rx*fx+rz*fz)/fl,lat=Math.abs(rx*fz-rz*fx)/fl;if(ah>-1.5&&ah<7.5&&lat<2.8){tv=0;if(c.v>1&&tt>c.beep){c.beep=tt+6;tone(660,660,.12,'square',.03);tone(660,660,.12,'square',.03,.2)}}
       for(const o of cars){if(o===c)continue;const d=((o.s-c.s)%LL+LL)%LL;if(d<6)tv=0}
       c.v+=(tv-c.v)*Math.min(1,dt*(tv<c.v?4:1.2));c.s+=c.v*dt;c.g.position.set(p0[0],0,p0[1]);const ya=Math.atan2(fx,fz);c.g.rotation.y+=wrapA(ya-c.g.rotation.y)*Math.min(1,dt*6);c.bd.position.y=Math.abs(Math.sin(tt*9+c.s))*.025*Math.min(1,c.v)}})}
+
+// ---- Mars
+// ================= MARS: planetarium, rocket ship, science center + Mars scenery =================
+// ---------------- PLANETARIUM ----------------
+learnRoom({key:'planet',world:'mars',name:'Planetarium',hex:'#5e35b1',glyph:'\u{1FA90}',trophy:'Star Gazer!',tcol:0x9575cd,dress:['glasses'],light:[0xc9c4ff,0x2a2450,.85],ceil:0x10163a,
+  welcome:'Welcome to the planetarium! I am Luna. Here we learn about the Sun, the Moon, the planets and the stars!',cheer:'You know so much about space! You are a star gazer!',
+  wall:['#141a45','#283077','⭐\u{1FA90}\u{1F319}✨\u{1F680}','#5e35b1'],floor:['dots','#1d2350','#3b4594'],trim:0x7e57c2,
+  props(R,K){const H={};
+    // solar system model in the middle of the room
+    {const g=new THREE.Group();g.position.set(0,2.9,1.6);R.grp.add(g);const sun=K.sph(.32,new THREE.MeshBasicMaterial({color:0xffc83a,toneMapped:false}),0,0,0,{par:g});H.sun=sun;H.pl=[];
+      const PL=[[.55,.06,0xb0a090],[.8,.09,0xe8c07a],[1.08,.1,0x2f7df6],[1.36,.08,0xd9572a],[1.75,.18,0xd8a066],[2.15,.15,0xe8d08a]];
+      PL.forEach(([r,s,c],i)=>{const o=new THREE.Group();g.add(o);const p=K.sph(s,MS(c,{roughness:.6,emissive:lin(c),emissiveIntensity:.15}),r,0,0,{par:o});o.rotation.y=i*1.3;if(i===5){const rg=new THREE.Mesh(new THREE.RingGeometry(s*1.3,s*2,24),MS(0xd9c48a,{side:THREE.DoubleSide}));rg.rotation.x=-1.2;p.add(rg)}
+        if(i===2){const m=K.sph(.03,0xdddddd,.16,0,0,{par:p})}H.pl.push({o,p,sp:.5/(1+i*.6)})});
+      const orb=new THREE.LineBasicMaterial({color:0x8090ff,transparent:true,opacity:.35});PL.forEach(([r])=>{const pts=[];for(let k=0;k<=48;k++)pts.push(new THREE.Vector3(Math.cos(k/48*TAU)*r,0,Math.sin(k/48*TAU)*r));g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),orb))});H.sys=g}
+    // star dots on the ceiling + constellation board (lesson 3)
+    {const st=new THREE.BufferGeometry(),P=[];for(let i=0;i<220;i++)P.push((Math.random()-.5)*15.6,R.CEIL-.03,(Math.random()-.5)*11.6);st.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const pt=new THREE.Points(st,new THREE.PointsMaterial({color:0xffffff,size:.05}));R.grp.add(pt);H.stars=pt}
+    {const s=SL(5,2);const c=cvTex(512,384,()=>{});H.cst=c;H.cstN=0;const S7=[[60,90],[150,120],[230,110],[300,170],[290,270],[400,300],[420,190]];H.drawC=(n)=>{const g=c.userData.g;g.fillStyle='#0b1030';g.fillRect(0,0,512,384);g.strokeStyle='#ffe066';g.lineWidth=7;g.lineCap='round';
+        g.beginPath();for(let i=0;i<=Math.min(n,6);i++){const [x,y]=S7[i];i?g.lineTo(x,y):g.moveTo(x,y)}if(n>0)g.stroke();if(n>=6){g.beginPath();g.moveTo(300,170);g.lineTo(420,190);g.stroke()}
+        for(const [x,y] of S7){g.fillStyle='#ffffff';g.beginPath();g.arc(x,y,12,0,TAU);g.fill();g.fillStyle='rgba(255,255,200,.35)';g.beginPath();g.arc(x,y,24,0,TAU);g.fill()}c.needsUpdate=true};H.drawC(0);
+      K.box(2.3,1.75,.08,0x5e35b1,s.sx+.2,1.85,s.sz+1.05);K.plane(2.1,1.55,new THREE.MeshBasicMaterial({map:c,toneMapped:false}),s.sx+.2,1.85,s.sz+1.0,{ry:Math.PI})}
+    // globe + lamp (lesson 2)
+    {const s=SL(5,1);const gt=cvTex(256,128,(g,w,h)=>{g.fillStyle='#2f7df6';g.fillRect(0,0,w,h);g.fillStyle='#3fae4a';for(let i=0;i<14;i++){g.beginPath();g.ellipse(Math.random()*w,20+Math.random()*(h-40),10+Math.random()*26,6+Math.random()*16,Math.random()*3,0,TAU);g.fill()}g.fillStyle='#fff';g.fillRect(0,0,w,8);g.fillRect(0,h-8,w,8)});
+      H.globe=K.sph(.32,new THREE.MeshStandardMaterial({map:gt,roughness:.6}),s.sx+.1,1.7,s.sz+.9,{dyn:true});H.globe.rotation.z=.4;H.gs=.3;H.gsT=.3;K.sph(.14,new THREE.MeshBasicMaterial({color:0xfff2a8,toneMapped:false}),s.sx-1.1,1.7,s.sz+.9);H.glamp=new THREE.PointLight(0xfff2c8,1.2,5);H.glamp.position.set(s.sx-1.0,1.7,s.sz+.9);R.grp.add(H.glamp)}
+    // moon phases (lesson 4)
+    {const s=SL(5,3);['\u{1F311}','\u{1F312}','\u{1F313}','\u{1F314}','\u{1F315}'].forEach((e,i)=>K.flat(e,s.sx-.6+i*.42,2.0,s.sz+1.1,.36,{ry:Math.PI}));K.box(2.3,.6,.06,0x283077,s.sx+.2,2.0,s.sz+1.15)}
+    for(const [x,z] of [[-6.6,-4.5],[6.6,-4.5],[-6.6,4.8],[6.6,4.8]]){K.rbox(1.2,.45,.8,.15,0x5e35b1,x,.25,z);K.col(x,z,1.3,.9,.5)}K.poster('\u{1F52D}',7.95,2.3,0,-Math.PI/2,1.0);K.poster('\u{1F468}‍\u{1F680}',-7.95,2.3,0,Math.PI/2,1.0);return H},
+  amb(dt,tt,H){H.pl.forEach(q=>{q.o.rotation.y+=dt*q.sp*(H.fast?3:1);q.p.rotation.y+=dt});H.sun.scale.setScalar(1+Math.sin(tt*3)*.04+(H.glow||0)*.3);H.glow=Math.max(0,(H.glow||0)-dt*2);H.gs+=(H.gsT-H.gs)*Math.min(1,dt*2);H.globe.rotation.y+=dt*H.gs;H.gsT=Math.max(.3,H.gsT-dt*.8);H.stars.material.size=.05+Math.sin(tt*2)*.01},
+  onEnter(H){H.drawC(0);H.fast=0},
+  lessons:[
+   {n:'The Planets',g:'\u{1FA90}',h:'#5e35b1',c:0x9575cd,items:[
+     S_('This is our Solar System! The Sun is in the middle, and the planets go around it.','☀️',{fx:(St,H)=>{H.glow=1}}),
+     P_('Which planet is our home?',['\u{1F30D} Earth','\u{1FA90} Saturn','\u{1F319} Moon'],0,'Yes! Earth is our home. It is blue and green!'),
+     P_('Which planet has big rings?',['\u{1F30E} Earth','\u{1FA90} Saturn','☀️ Sun'],1,'Yes! Saturn has beautiful rings!'),
+     P_('We are on the red planet right now! Which one is it?',['\u{1F534} Mars','\u{1F535} Neptune','\u{1F7E1} Venus'],0,'Yes! Mars, the red planet!'),
+     C_('Let’s count the planets closest to the Sun! Tap four times.',4,'\u{1FA90}','Mercury, Venus, Earth, Mars! Four planets!',{w:'Count',on:(n,St,H)=>{H.pl[n-1].p.scale.setScalar(1.8);setTimeout(()=>H.pl[n-1].p.scale.setScalar(1),700)}})]},
+   {n:'Day & Night',g:'\u{1F317}',h:'#1e88e5',c:0x64b5f6,items:[
+     S_('Earth spins around and around, like a top!','\u{1F30D}',{fx:(St,H)=>{H.gsT=2}}),
+     P_('When our side faces the Sun, is it day or night?',['☀️ Day','\u{1F319} Night'],0,'Yes! Sunny daytime!'),
+     P_('When do we see the stars and the moon?',['\u{1F319} Night','☀️ Day'],0,'Yes! At night time!'),
+     T_('Spin the Earth! Tap, tap, tap!',5,'\u{1F30D}','One whole spin is one whole day!',{w:'Spin!',bpm:100,on:(n,St,H)=>{H.gsT=6}}),
+     'Night is for sleeping, and day is for playing!']},
+   {n:'Star Pictures',g:'⭐',h:'#e0a800',c:0xffd23f,start:(St,H)=>H.drawC(0),items:[
+     S_('Long ago, people joined stars with lines to make pictures in the sky!','✨'),
+     C_('Let’s connect the stars! Tap to draw a line.',6,'✏️','We made a star picture!',{w:'Draw!',on:(n,St,H)=>{H.drawC(n);tone(800+n*90,900+n*90,.15,'sine',.05)}}),
+     P_('What does our star picture look like?',['\u{1F944} A big spoon','\u{1F697} A car','\u{1F41F} A fish'],0,'Yes! It is called the Big Dipper. It looks like a big spoon!'),
+     'Next time it is dark, look up and find star pictures!']},
+   {n:'Moon Shapes',g:'\u{1F319}',h:'#90a4ae',c:0xcfd8dc,items:[
+     S_('The Moon looks a little different every night!','\u{1F313}'),
+     P_('Which one is a full moon? Big and round!',['\u{1F319} Crescent','\u{1F315} Full moon','\u{1F313} Half moon'],1,'Yes! A big round full moon!'),
+     P_('Which moon looks like a banana?',['\u{1F319} Crescent','\u{1F315} Full moon'],0,'Yes! A crescent moon!'),
+     P_('Which one is a half moon?',['\u{1F315} Full','\u{1F313} Half','\u{1F311} New'],1,'Yes! Half dark and half bright!')]},
+   {n:'Twinkle Stars',g:'✨',h:'#ab47bc',c:0xce93d8,items:[
+     C_('Count the stars with me! Tap!',5,'⭐','Five twinkly stars!',{w:'Star'}),
+     S_('Guess what? The Sun is a star! It is our very own star.','☀️',{fx:(St,H)=>{H.glow=1}}),
+     P_('What is the Sun?',['⭐ A star','\u{1F373} An egg','\u{1F4A1} A lamp'],0,'Yes! The Sun is a star!'),
+     S_('Twinkle, twinkle, all the stars! Wave goodnight to the stars!','\u{1F31F}',{act:'wave'})]}],
+  out:{x:-20,z:-28,ry:0,w:9,d:8,h:4.2,wall:0xf1ecff,trim:0x5e35b1,trim2:0xffc83a,sign:'PLANETARIUM',c1:'#5e35b1',c2:'#1a237e',e:'\u{1FA90}',roof:'dome',roofC:0xdcd6f7,winE:'\u{1FA90}⭐',doorC:'#5e35b1'}});
+// ---------------- ROCKET SHIP ----------------
+learnRoom({key:'rocket',world:'mars',name:'Rocket Ship',btn:'ENTER ROCKET SHIP',hex:'#e53935',glyph:'\u{1F680}',trophy:'Space Pilot!',tcol:0xeeeeee,dress:['space'],light:[0xf0f4ff,0x707890,1.0],ceil:0xdfe5ee,
+  welcome:'Welcome aboard! I am Captain Zoom. This is our rocket ship. Let’s get ready to fly!',cheer:'Mission complete! You are a real space pilot!',
+  wall:['#d7dee8','#f4f7fb','\u{1F680}\u{1F9D1}‍\u{1F680}⭐\u{1F30D}\u{1FA90}','#e53935'],floor:['tile','#e8edf3','#b7c2d0'],trim:0xe53935,
+  props(R,K){const H={};
+    // big window on the back wall: the sky scrolls past during launch
+    {const sky=cvTex(256,1024,(g,w,h)=>{const gr=g.createLinearGradient(0,h,0,0);gr.addColorStop(0,'#b5693f');gr.addColorStop(.14,'#d9a27c');gr.addColorStop(.32,'#e8c4a0');gr.addColorStop(.55,'#3a2a50');gr.addColorStop(.75,'#06081a');gr.addColorStop(1,'#000004');g.fillStyle=gr;g.fillRect(0,0,w,h);
+        g.fillStyle='#8e4a2c';g.beginPath();g.moveTo(0,h);for(let x=0;x<=w;x+=16)g.lineTo(x,h-60-Math.sin(x*.05)*20-Math.random()*10);g.lineTo(w,h);g.fill();g.fillStyle='#fff';for(let i=0;i<260;i++){const y=Math.random()*h*.5;g.globalAlpha=Math.min(1,(h*.55-y)/(h*.3));g.fillRect(Math.random()*w,y,2,2)}g.globalAlpha=1;
+        g.font='70px '+EMOFONT;g.textAlign='center';g.fillText('\u{1F30D}',190,140);g.fillText('\u{1FA90}',60,330)});sky.repeat.set(1,.28);sky.offset.set(0,0);H.sky=sky;H.lift=0;H.liftT=0;
+      K.box(5.4,2.6,.1,0x37474f,0,2.15,5.92);K.plane(5,2.3,new THREE.MeshBasicMaterial({map:sky,toneMapped:false}),0,2.15,5.86,{ry:Math.PI,dyn:true});for(const x of [-1.67,1.67])K.box(.1,2.3,.05,0x37474f,x,2.15,5.84)}
+    // control panel with blinking buttons
+    {const s=SL(5,2);K.box(1.6,.9,.6,0x546e7a,s.sx+1.2,.45,s.sz+.4);H.btns=[];for(let i=0;i<6;i++)H.btns.push(K.sph(.06,new THREE.MeshBasicMaterial({color:[0xff4040,0x40ff70,0xffd040][i%3],toneMapped:false}),s.sx+.7+i*.2,.93,s.sz+.25,{dyn:true}));
+      H.big=K.cyl(.14,.14,.08,new THREE.MeshBasicMaterial({color:0xff2020,toneMapped:false}),s.sx+1.2,.94,s.sz+.55,{dyn:true});K.col(s.sx+1.2,s.sz+.4,1.6,.6,.95)}
+    // seats
+    for(const x of [-6.3,6.3])for(const z of [-3,0]){K.rbox(.8,.15,.8,.05,0xe53935,x,.5,z);K.rbox(.8,.9,.15,.05,0xe53935,x,.9,z+(x<0?-.4:.4)*0+.38);K.cyl(.08,.08,.5,0x546e7a,x,.25,z);K.col(x,z,.9,.9,.6)}
+    // little rocket model (lesson 2)
+    {const s=SL(5,1);const g=new THREE.Group();g.position.set(s.sx+.15,.85,s.sz+.85);R.grp.add(g);K.cyl(.15,.15,.8,0xffffff,0,.5,0,{par:g});K.cone(.15,.32,0xe53935,0,1.06,0,{par:g});for(let i=0;i<3;i++){const f=K.box(.02,.22,.18,0xe53935,Math.cos(i*2.09)*.16,.18,Math.sin(i*2.09)*.16,{par:g});f.rotation.y=-i*2.09}K.cyl(.1,.07,.1,0x555555,0,.05,0,{par:g});K.sph(.05,0x80d8ff,0,.7,.13,{par:g});H.model=g}
+    K.poster('\u{1F9D1}‍\u{1F680}',-7.95,2.3,3,Math.PI/2,1.0);K.poster('\u{1F30D}',7.95,2.3,3,-Math.PI/2,1.0);H.chute=emoSp(R.grp,'\u{1FA82}',0,3.3,5.6,.01);return H},
+  amb(dt,tt,H,R){H.lift+=(H.liftT-H.lift)*Math.min(1,dt*.35);H.sky.offset.y=H.lift*.72;H.btns.forEach((b,i)=>b.visible=Math.sin(tt*3+i*1.7)>-.3);H.big.scale.y=1+Math.max(0,Math.sin(tt*5))*.5;
+    const sh=H.shake||0;R.grp.position.x=R.X+(sh?Math.sin(tt*70)*.012*sh:0);R.grp.position.y=sh?Math.sin(tt*53)*.008*sh:0;if(sh&&Math.random()<dt*8)tone(55+Math.random()*20,40,.25,'sawtooth',.02*sh);
+    H.model.position.y=.85+(H.mUp||0);H.model.rotation.y+=dt*.4;const cs=H.chS||0;H.chute.scale.set(cs,cs,1);H.chute.position.y=3.3+Math.sin(tt*1.5)*.1},
+  onEnter(H){H.lift=H.liftT=0;H.shake=0;H.mUp=0;H.chS=0},
+  lessons:[
+   {n:'Countdown',g:'\u{1F51F}',h:'#e53935',c:0xff6b6b,end:(St,H)=>{H.shake=0},items:[
+     S_('Every rocket launch starts with a countdown. We count backwards from ten!','\u{1F51F}'),
+     C_('Count down with me! Tap ten times!',10,'\u{1F680}','We have lift off!',{w:'Count!',down:true,on:(n,St,H)=>{if(n===10){H.shake=1;setTimeout(()=>{H.shake=0},2200);tone(60,30,2,'sawtooth',.05)}}}),
+     S_('Woooosh! Great counting, astronaut!','\u{1F525}',{act:'jump'})]},
+   {n:'Rocket Parts',g:'\u{1F680}',h:'#1e88e5',c:0x64b5f6,end:(St,H)=>{H.mUp=0},items:[
+     S_('This is a little rocket. It has a pointy nose, fins, and engines!','\u{1F680}'),
+     P_('What makes a rocket go up?',['\u{1F525} Fire engines','\u{1F388} Balloons','\u{1F9B6} Feet'],0,'Yes! The engines push fire down, so the rocket goes up!',{ok:(St,H)=>{H.mUp=.4;wsPuff(St.sx+.15,.9,St.sz+.85,20,0,.5)}}),
+     P_('Where do the astronauts sit?',['⬆️ At the top','⬇️ At the bottom'],0,'Yes! At the top, in the capsule!'),
+     P_('What do astronauts wear?',['\u{1FA71} Swimsuit','\u{1F9D1}‍\u{1F680} Space suit','\u{1F383} Costume'],1,'Yes! A space suit keeps them safe!')]},
+   {n:'Blast Off!',g:'\u{1F525}',h:'#ff7a1a',c:0xffa53a,start:(St,H)=>{H.liftT=0},end:(St,H)=>{H.shake=0},items:[
+     S_('Buckle up! Seat belts on! Click!','\u{1F4BA}'),
+     T_('Push the big red button to start the engines!',1,'\u{1F534}','Engines on!',{w:'Push!',on:(n,St,H)=>{H.shake=1.4;tone(50,30,3,'sawtooth',.06)}}),
+     S_('We are going up, up, up! Look out the window!','\u{1F680}',{fx:(St,H)=>{H.liftT=.5;H.shake=1.2},act:'jump'}),
+     S_('The sky is getting dark. We are in space now!','\u{1F30C}',{fx:(St,H)=>{H.liftT=1;H.shake=.2}}),
+     P_('What can we see out the window?',['⭐ Stars','\u{1F41F} Fish','\u{1F327}️ Rain'],0,'Yes! Stars, and our home planet Earth!',{ok:(St,H)=>{H.shake=0}})]},
+   {n:'Safe Landing',g:'\u{1FA82}',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>{H.liftT=1;H.lift=1;H.chS=0},end:(St,H)=>{H.liftT=0;H.chS=0},items:[
+     S_('Time to fly home. Down we go!','⬇️',{fx:(St,H)=>{H.liftT=.35}}),
+     T_('Open the parachute! Tap!',1,'\u{1FA82}','Pop! The parachute is open!',{w:'Open!',on:(n,St,H)=>{H.chS=1.4}}),
+     S_('Slowly, slowly... and land! Bump!','\u{1F6EC}',{fx:(St,H)=>{H.liftT=0;setTimeout(()=>{tone(90,60,.3,'sine',.12);dogHop(2)},3500)}}),
+     P_('What helps the rocket land softly?',['\u{1FA82} Parachute','\u{1F9F1} Bricks','\u{1F36A} Cookie'],0,'Yes! A parachute slows us down!')]},
+   {n:'Astronaut Training',g:'\u{1F9D1}‍\u{1F680}',h:'#9a5cf6',c:0xc08bff,items:[
+     S_('Astronauts exercise every day to stay strong. Jump with me!','\u{1F938}',{act:'jump'}),
+     C_('Do five jumping jacks! Tap each jump!',5,'\u{1F938}','Strong astronaut!',{w:'Jump!',on:()=>dogHop(2.8),act:'jump'}),
+     P_('What gives astronauts air to breathe in space?',['\u{1F9D1}‍\u{1F680} Space helmet','\u{1F3A9} Top hat','\u{1F9E2} Cap'],0,'Yes! The space helmet gives them air!'),
+     'You are ready to be an astronaut!']}],
+  out:{x:0,z:-34,ry:0,w:9,d:7,h:4.4,wall:0xeceff1,trim:0xe53935,trim2:0x37474f,sign:'ROCKET SHIP',c1:'#e53935',c2:'#37474f',e:null,roof:'flat',winE:'\u{1F680}\u{1F9D1}‍\u{1F680}',doorC:'#e53935',
+    extra:(S,mT,mT2,WW,WD,WH,dy)=>{const mW=MS(0xfafafa,{roughness:.4}),mR=MS(0xe53935,{roughness:.45}),mG=MS(0x8a93a6,{metalness:.6,roughness:.4});
+      dy(S,cyl(1.6,1.6,14,24),mW,0,11.5,-1);dy(S,cyl(1.62,1.62,1.2,24),mR,0,9,-1);dy(S,new THREE.ConeGeometry(1.6,4,24),mR,0,20.5,-1);dy(S,cyl(1.2,1.5,1,20),mG,0,4.9,-1);
+      for(let i=0;i<4;i++){const f=dy(S,B(.2,3,2),mR,Math.cos(i*Math.PI/2)*1.9,6.5,-1+Math.sin(i*Math.PI/2)*1.9);f.rotation.y=-i*Math.PI/2}
+      dy(S,cyl(.5,.5,.1,20),MB(0x80d8ff),0,15,.62).rotation.x=Math.PI/2;
+      for(const s of [-1,1])for(const s2 of [-1,1])dy(S,B(.18,18,.18),mG,4.2+s*.8,9,-1+s2*.8);for(let y=2;y<18;y+=2)dy(S,B(1.8,.12,1.8),mG,4.2,y,-1);dy(S,B(2.8,.15,.3),mG,2.8,13,-1);return[mW,mR,mG]}}});
+// launch pad + flames under the rocket (outside)
+{const R=ROOMS.rocket;if(R&&R.house){const fl=emoSp(R.house,'\u{1F525}',0,4.2,-1,.01);R.flame=fl}}
+// ---------------- SCIENCE CENTER ----------------
+learnRoom({key:'science',world:'mars',name:'Science Center',btn:'ENTER SCIENCE CENTER',hex:'#00897b',glyph:'\u{1F52C}',trophy:'Mars Scientist!',tcol:0xd9572a,dress:['glasses','mirror'],light:[0xf2fbff,0x90a0a8,1.05],
+  welcome:'Hello! I am Professor Rusty. Let’s do science experiments about Mars!',cheer:'Amazing experiments! You are a Mars scientist!',
+  wall:['#d7f2ef','#f4fffd','\u{1F52C}\u{1F9EA}\u{1F534}\u{1FAA8}\u{1F331}','#00897b'],floor:['tile','#eef6f5','#b2d8d3'],trim:0x00897b,
+  props(R,K){const H={};
+    // rusty nail in a dish (lesson 1)
+    {const s=SL(5,0);K.cyl(.26,.22,.05,0xe0f7fa,s.sx,.86,s.sz);H.nail=K.cyl(.025,.025,.36,MS(0x9aa0a8,{metalness:.7,roughness:.3}),s.sx,.9,s.sz,{dyn:true,rz:Math.PI/2});H.nc=new THREE.Color(0x9aa0a8);H.nT=0;H.nK=0}
+    // jump meter (lesson 2)
+    {const s=SL(5,1);const t=cvTex(256,512,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);const L=[['\u{1F30D}','Earth',.82],['\u{1F534}','Mars',.55],['\u{1F315}','Moon',.15]];g.font='54px '+EMOFONT;L.forEach(([e,n,y])=>{g.fillText(e,20,y*h);g.fillStyle='#333';g.font='bold 40px sans-serif';g.fillText(n,90,y*h);g.font='54px '+EMOFONT;g.fillStyle='#ffd23f';g.fillRect(200,y*h-20,40,h-(y*h-20))})});
+      K.plane(1,2,new THREE.MeshBasicMaterial({map:t,toneMapped:false}),s.sx+.2,1.5,s.sz+1.05,{ry:Math.PI})}
+    // dig box (lesson 3)
+    {const s=SL(5,2);K.box(.9,.5,.7,0x6d4c41,s.sx+1.25,.25,s.sz+.5);H.dirt=[];for(let i=0;i<4;i++)H.dirt.push(K.box(.84,.1,.64,[0xb5693f,0xa0522d,0x8e4a2c,0x7a3e24][i],s.sx+1.25,.55+.1*(3-i)+.05,s.sz+.5,{dyn:true}));H.ice=K.box(.4,.25,.3,new THREE.MeshStandardMaterial({color:0xccf2ff,transparent:true,opacity:.85,roughness:.05}),s.sx+1.25,.6,s.sz+.5,{dyn:true});H.ice.visible=false;K.col(s.sx+1.25,s.sz+.5,1,.8,1.0)}
+    // habitat garden (lesson 4)
+    {const s=SL(5,3);K.box(.8,.25,.5,0x795548,s.sx+.05,.95,s.sz);H.stem=K.cyl(.02,.02,1,0x3f9a3a,s.sx+.05,1.07,s.sz,{dyn:true});H.stem.geometry.translate(0,.5,0);H.stem.scale.y=.01;H.veg=emoSp(R.grp,'\u{1F955}',s.sx+.05,1.5,s.sz,.01);H.gr=0;H.grT=0;
+      const dm=new THREE.Mesh(new THREE.SphereGeometry(.55,20,12,0,TAU,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xdff3ff,transparent:true,opacity:.22,roughness:.05,depthWrite:false}));dm.position.set(s.sx+.05,.85,s.sz);R.grp.add(dm);H.lamp=K.box(.5,.04,.1,new THREE.MeshBasicMaterial({color:0x553366,toneMapped:false}),s.sx+.05,1.6,s.sz,{dyn:true})}
+    // rock trays (lesson 5)
+    {const s=SL(5,4);for(let i=0;i<4;i++){const r=K.sph(.08+i*.05,[0xb5693f,0x6d6d6d,0xd9c49a,0x3a2a24][i],s.sx+1.0+i*.3,.18,s.sz+.9);r.scale.y=.7}}
+    K.counter(-6.8,1.5,1,4,.95,0xffffff,0x00897b);for(let i=0;i<4;i++)K.emo(['\u{1F9EA}','\u{1F52C}','⚗️','\u{1F9F2}'][i],-6.8,1.25,.2+i*.8,.36);K.poster('\u{1F534}',7.95,2.4,-1,-Math.PI/2,1.0);K.poster('\u{1F680}',7.95,2.4,2,-Math.PI/2,.9);return H},
+  amb(dt,tt,H){H.nK+=(H.nT-H.nK)*Math.min(1,dt*1.2);H.nail.material.color.copy(H.nc.setHex(0x9aa0a8).lerp(_rust,H.nK));H.gr+=(H.grT-H.gr)*Math.min(1,dt*1.2);H.stem.scale.y=Math.max(.01,H.gr*.35);H.veg.scale.setScalar(H.gr>.65?.32*Math.min(1,(H.gr-.65)/.35):.01);H.veg.position.y=1.12+H.gr*.36;H.lamp.material.color.setHex(H.lit?0xff66ff:0x553366)},
+  onEnter(H){H.nT=H.nK=0;H.dirt.forEach(d=>d.visible=true);H.ice.visible=false;H.gr=H.grT=0;H.lit=0},
+  lessons:[
+   {n:'Why Mars is Red',g:'\u{1F534}',h:'#d9572a',c:0xff8a65,start:(St,H)=>{H.nT=0},items:[
+     S_('Mars is red because its dirt has rust in it! Rust is the red-orange color on old metal.','\u{1F534}'),
+     C_('This nail is shiny. Let’s add water and wait! Tap three times.',3,'\u{1F4A7}','Look! The nail turned rusty red!',{w:'Water',on:(n,St,H)=>{H.nT=n/3;SND.splash()}}),
+     P_('What color is rust?',['\u{1F7E7} Red-orange','\u{1F7E6} Blue','\u{1F7E9} Green'],0,'Yes! Rust is red-orange, just like Mars!')]},
+   {n:'Jump Test',g:'\u{1F998}',h:'#e0a800',c:0xffd23f,items:[
+     S_('Gravity pulls us down. On Mars, gravity is weaker than on Earth!','\u{1F30D}'),
+     C_('Let’s do big Mars jumps! Tap to jump!',3,'\u{1F998}','Boing! So high!',{w:'Jump!',on:()=>dogHop(3.4),act:'jump'}),
+     P_('Where can you jump the very highest?',['\u{1F30D} Earth','\u{1F534} Mars','\u{1F315} Moon'],2,'Yes! The Moon! Mars is next, and Earth pulls the hardest.')]},
+   {n:'Ice Under Ground',g:'\u{1F9CA}',h:'#1fb5d8',c:0x7fe9ff,start:(St,H)=>{H.dirt.forEach(d=>d.visible=true);H.ice.visible=false},items:[
+     S_('Scientists think there is ice hiding under the ground on Mars. Let’s dig!','⛏️'),
+     C_('Dig, dig, dig! Tap four times.',4,'⛏️','We found ice!',{w:'Dig!',on:(n,St,H)=>{H.dirt[n-1].visible=false;wsPuff(St.sx+1.25,.8,St.sz+.5,12,0,.5);if(n===4)H.ice.visible=true},act:'scrub'}),
+     P_('Ice is frozen... what?',['\u{1F4A7} Water','\u{1F36B} Chocolate','\u{1FAA8} Rock'],0,'Yes! Ice is frozen water. Astronauts can melt it to drink!')]},
+   {n:'Mars Garden',g:'\u{1F331}',h:'#2fae3a',c:0x6bdc5c,start:(St,H)=>{H.gr=H.grT=0;H.lit=0},items:[
+     S_('Astronauts grow food inside a warm glass dome.','\u{1F3E0}'),
+     P_('Plants need light. What gives light inside the dome?',['\u{1F4A1} Grow lamp','\u{1F9E6} Sock','\u{1F3B5} Music'],0,'Yes! A special grow lamp!',{ok:(St,H)=>{H.lit=1;H.grT=.25}}),
+     C_('Now give it water! Tap three times.',3,'\u{1F4A7}','It grew a carrot!',{w:'Water',on:(n,St,H)=>{H.grT=.25+n*.25;SND.splash()}}),
+     P_('What do plants give astronauts?',['\u{1F955} Food','\u{1F9F8} Toys'],0,'Yes! Yummy food!')]},
+   {n:'Rock Sort',g:'\u{1FAA8}',h:'#795548',c:0xbcaaa4,items:[
+     'Scientists collect rocks on Mars. Let’s sort them!',
+     P_('Which rock is red?',['\u{1FAA8} #8a8a8a','\u{1FAA8} #c0522d','\u{1FAA8} #e0c590'],1,'Yes! A red Mars rock!'),
+     P_('Which rock is the biggest?',['\u{1FAA8} @0.55','\u{1FAA8} @1.25','\u{1FAA8} @0.85'],1,'Yes! That one is big!'),
+     P_('Which rock is the smallest?',['\u{1FAA8} @1.1','\u{1FAA8} @0.8','\u{1FAA8} @0.45'],2,'Yes! A tiny pebble!'),
+     'Great sorting, scientist!']}],
+  out:{x:20,z:-28,ry:0,w:9.5,d:7,h:4.8,wall:0xe0f2f1,trim:0x00897b,trim2:0xd9572a,sign:'SCIENCE CENTER',c1:'#00897b',c2:'#004d40',e:'\u{1F52C}',roof:'flat',winE:'\u{1F9EA}\u{1F52C}',doorC:'#00897b',
+    extra:(S,mT,mT2,WW,WD,WH,dy)=>{dy(S,cyl(.08,.08,2,8),MS(0x8a93a6),2.5,WH+1.2,-1.5);const d=dy(S,new THREE.SphereGeometry(.9,18,10,0,TAU,0,Math.PI/2.6),MS(0xeeeeee,{side:THREE.DoubleSide}),2.5,WH+2.3,-1.5);d.rotation.x=Math.PI*.75}}});
+const _rust=new THREE.Color(0xb5471f);
+// count-down speech for the rocket countdown
+{const _la=lxAnswer;lxAnswer=function(i,btn){const m=LX.m,St=LX.st;if(m&&m.count&&m.down&&St&&St.ph==='ask'){const n0=St.got;const sp=speak;speak=(s,f,cb)=>sp(n0+1>=m.n?'One! Blast off!':TAPN[m.n-n0]+'!',f,cb);try{_la(i,btn)}finally{speak=sp}return}return _la(i,btn)}}
+for(const c of DECOR.mars.children.slice()){if(TOWN.some(R=>R.house===c))continue;const p=c.position;if(Math.abs(p.x)<33&&p.z>-47&&p.z<-15)DECOR.mars.remove(c)}
+// ---------------- MARS SCENERY: craters, dunes, dust devils, rover tracks, a little helicopter ----------------
+{const M=DECOR.mars,te=(x,z)=>terrainH(x,z,2.4),S=new THREE.Group();
+  const mRim=MS(0xa65a34,{roughness:1}),mFloor=MS(0x7e3f22,{roughness:1}),mDune=MS(0xc8743f,{roughness:1});
+  for(const [x,z,r] of [[-48,-8,6],[52,14,8],[-38,58,5],[30,70,9],[-70,30,7],[70,-40,6],[-58,-52,5]]){const y=te(x,z);const rim=new THREE.Mesh(new THREE.TorusGeometry(r,r*.18,8,32),mRim);rim.rotation.x=-Math.PI/2;rim.scale.z=.45;rim.position.set(x,y+.05,z);S.add(rim);const fl=new THREE.Mesh(new THREE.CircleGeometry(r*.92,28),mFloor);fl.rotation.x=-Math.PI/2;fl.position.set(x,y+.06,z);S.add(fl)}
+  for(let i=0;i<10;i++){const a=i/10*TAU+.3,d=95+(i%3)*14,x=Math.cos(a)*d,z=8+Math.sin(a)*d;const m=new THREE.Mesh(new THREE.SphereGeometry(1,18,10,0,TAU,0,Math.PI/2),mDune);m.scale.set(9+(i%4)*2,2.2+(i%3),3.5);m.rotation.y=a+1.2;m.position.set(x,te(x,z)-.4,z);S.add(m)}
+  // rover tracks: two thin dark ribbons that wind out from the rover
+  {const P=[],I=[];let n=0;const pt=k=>[-9-k*1.4+Math.sin(k*.18)*6,21+k*1.1];for(const off of [-.6,.6]){for(let k=0;k<=60;k++){const [x,z]=pt(k),[x2,z2]=pt(k+1),dx=x2-x,dz=z2-z,l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l;for(const w of [-.13,.13]){const px=x+nx*(off+w),pz=z+nz*(off+w);P.push(px,te(px,pz)+.04,pz)}if(k){const b=n+(k-1)*2;I.push(b,b+1,b+2,b+1,b+3,b+2)}}n+=61*2}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setIndex(I);G.computeVertexNormals();const tr=new THREE.Mesh(G,new THREE.MeshBasicMaterial({color:0x5a2a16,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}));M.add(tr)}
+  // signposts pointing to the campus
+  {const mP=MS(0x8a93a6),tex=townSign('MARS BASE','#d9572a','#5e35b1','\u{1F680}');dy(S,cyl(.08,.08,3,8),mP,6,1.5,-12);dy(S,B(4,1,.1),MS(0xffffff),6,3.2,-12);dy(S,new THREE.PlaneGeometry(3.9,.95),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),6,3.2,-11.94);const b2=dy(S,new THREE.PlaneGeometry(3.9,.95),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),6,3.2,-12.06);b2.rotation.y=Math.PI;COL.push({t:'box',x:6,z:-12,w:.3,d:.3,h:3,only:'mars'})}
+  // launch pad under the rocket
+  {const pd=new THREE.Mesh(cyl(6,6.4,.3,32),MS(0x6f7378,{roughness:.9}));pd.position.set(0,.15,-35);S.add(pd)}
+  bakeTo(S,M);
+  // dust devils: twisting see-through cones with swirling dust
+  const mD=new THREE.MeshBasicMaterial({color:0xd9a27c,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide});const devils=[0,1].map(i=>{const g=new THREE.Group();for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.4-k*.3,3+k,14,1,true),mD);c.rotation.x=Math.PI;c.position.y=1.5+k*1.4;g.add(c)}M.add(g);return{g,a:i*3,r:48+i*14}});
+  // little Mars helicopter hovering near the science center
+  const heli=new THREE.Group();{const b=new THREE.Mesh(B(.35,.3,.35),MS(0xd9d4c8,{roughness:.5}));heli.add(b);for(const y of [.32,.42]){const r=new THREE.Mesh(B(1.4,.02,.08),MS(0x333333));r.position.y=y;heli.add(r)}for(let i=0;i<4;i++){const l=new THREE.Mesh(cyl(.01,.01,.45,6),MS(0x888888));l.position.set(Math.cos(i*1.57)*.2,-.3,Math.sin(i*1.57)*.2);heli.add(l)}M.add(heli)}
+  ANIM.push((dt,tt)=>{if(W.id!=='mars'||insideLab)return;devils.forEach((d,i)=>{d.a+=dt*.05;const x=Math.cos(d.a)*d.r,z=8+Math.sin(d.a)*d.r;d.g.position.set(x,te(x,z),z);d.g.rotation.y+=dt*(2.5+i);d.g.children.forEach((c,k)=>{c.scale.x=c.scale.z=1+Math.sin(tt*3+k)*.12})});
+    heli.position.set(14+Math.sin(tt*.3)*5,3.2+Math.sin(tt*1.3)*.4,-20+Math.cos(tt*.3)*4);heli.children[1].rotation.y+=dt*30;heli.children[2].rotation.y-=dt*30;
+    const R=ROOMS.rocket;if(R&&R.flame){const k=Math.max(0,Math.sin(tt*.4));R.flame.scale.setScalar(.5+k*1.5);R.flame.position.y=4.0-k*.5}})}
 
 //@@MORE_TOWN@@
 }
