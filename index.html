@@ -1136,7 +1136,7 @@ $('chips').innerHTML=WORLDS.map(w=>`<button class="chip" data-w="${w.id}">${w.n}
   '<button class="chip" id="gu">&#9881; Hold for grown-ups</button><button class="chip" id="ctl">Controls: <span id="ctlName">Easy</span></button><button class="chip learn" id="learn">Learn: <span id="topicName">Colors</span></button><button class="chip" id="ops">Mission &#128274;</button><button class="chip" id="retro">BeepBoop Land &#128274;</button><button class="chip" id="tmr">Timer: <span id="tmrName">Off</span></button><button class="chip" id="voice" aria-pressed="true">Voice: <span id="voiceName">Auto</span></button>'+
   '<button class="chip" id="theme"><span class="dot"></span><span id="themeName">Blue</span></button><button class="chip" id="reset">Reset</button>';
 let started=false;
-function setWorld(id){if(started&&W&&W.id===id)return;labHold=false;if(labSeq){labSeq=null;$('fade').style.opacity=0}if(started)closeAllDoors();if(started&&insideLab){insideLab=false;lab.visible=shop.visible=false;hideRooms();gear.visible=false;labLightsOff();labDrones();robot.position.set(0,.55,-1);vel.set(0,0,0)}if(started){goTo=null;goMark.visible=false}if(started&&ride){ride=null;grounded=true}if(started&&grind){grind=null;stopGrindSound();robot.rotation.set(0,yaw,0)}W=WORLDS.find(w=>w.id===id)||WORLDS[0];HILL=W.hills;rebuildTerrain();
+function setWorld(id){if(started&&W&&W.id===id)return;labHold=false;if(labSeq){labSeq=null;$('fade').style.opacity=0}if(started)closeAllDoors();if(started&&insideLab){insideLab=false;lab.visible=shop.visible=false;hideRooms();gear.visible=false;labLightsOff();labDrones();if(stnActive){stnActive.on=false;stnActive=null}try{speechSynthesis.cancel()}catch(_){}robot.position.set(0,.55,-1);vel.set(0,0,0)}if(started){goTo=null;goMark.visible=false}if(started&&ride){ride=null;grounded=true}if(started&&grind){grind=null;stopGrindSound();robot.rotation.set(0,yaw,0)}W=WORLDS.find(w=>w.id===id)||WORLDS[0];HILL=W.hills;rebuildTerrain();
   ON_GROUND.forEach(e=>e.o.position.y=terrainH(e.x,e.z)+e.off);
   skyMat.uniforms.top.value.copy(lin(W.top));skyMat.uniforms.hor.value.copy(lin(W.hor));scene.fog=new THREE.Fog(lin(W.hor),W.fog[0],W.fog[1]);
   if(!TEXN)TEXN={reg:normalFrom(regolith.image,4,26),grass:normalFrom(grass.image,2.5,45),deck:normalFrom(deck.image,2,100),candy:normalFrom(candyTex.image,1.2,60)};gMat.map=TEX[W.tex];gMat.normalMap=TEXN[W.tex];gMat.color.copy(lin(W.ground));gMat.needsUpdate=true;mRock.color.copy(lin(W.rock));dMat.color.copy(lin(W.dustC));
@@ -2931,7 +2931,9 @@ function townHouse(R,o){const wid=R.world;const hill=(WORLDS.find(w=>w.id===wid)
   g.updateMatrixWorld(true);const ap=g.localToWorld(new THREE.Vector3(0,0,WD/2+1.3));R.door={x:ap.x,z:ap.z,frame:fr};R.lod=g.children.filter(o=>o.isMesh&&![mW,mT,mS,mR,...keep].includes(o.material));R.lod.push(fr);R.far=false;
   if(o.e){const ic=emoSp(g,o.e,0,WH+(rf==='gable'?3.4:rf==='dome'?Math.min(WW,WD)*.42+1.6:rf==='tower'?1.7:1.7),0,2.2);R.icon=ic;R.iconY=ic.position.y}
   shad(g);if(R.icon)R.icon.castShadow=false;R.pmesh=dy(fr,new THREE.PlaneGeometry(2.46,2.52),SHOP_PORTAL.mesh.material,0,1.25,.006);R.pmesh.visible=false;R.pmesh.castShadow=R.pmesh.receiveShadow=false;
-  const sw=Math.abs(Math.sin(o.ry||0))>.5;COL.push({t:'box',x:o.x,z:o.z,w:sw?WD:WW,d:sw?WW:WD,h:g.position.y+WH+.6,only:wid});
+  {const ry=o.ry||0,ax=Math.abs(Math.sin(ry*2))<.05;if(ax){const sw=Math.abs(Math.sin(ry))>.5;COL.push({t:'box',x:o.x,z:o.z,w:sw?WD:WW,d:sw?WW:WD,h:g.position.y+WH+.6,only:wid})}
+    else{/* rotated building: cover its footprint with small boxes so the door step stays free */const st=1.25,cs=Math.cos(ry),sn=Math.sin(ry);for(let lx=-WW/2+st/2;lx<WW/2;lx+=st)for(let lz=-WD/2+st/2;lz<WD/2;lz+=st){const ex=Math.min(lx+st/2,WW/2)-Math.max(lx-st/2,-WW/2),ez=Math.min(lz+st/2,WD/2)-Math.max(lz-st/2,-WD/2);const cx=Math.max(-WW/2,lx-st/2)+ex/2,cz=Math.max(-WD/2,lz-st/2)+ez/2;
+      COL.push({t:'box',x:o.x+cx*cs+cz*sn,z:o.z-cx*sn+cz*cs,w:Math.min(ex,ez)*.95,d:Math.min(ex,ez)*.95,h:g.position.y+WH+.6,only:wid})}}}
   R.jingle=o.jingle||(()=>{[659,784,988].forEach((f,i)=>tone(f,f,.25,'sine',.045,i*.12))});return g}
 // outside: doors tease open as you walk up, roof icons bounce, a little jingle
 {const so=studioOutside;studioOutside=function(dt){so(dt);if(!W||insideLab||opsOn)return;const P=robot.position;
@@ -3917,7 +3919,7 @@ body.court #cSwing,body.court #cStop{display:block}body.court .stick,body.court 
   pip.position.set(RX+3,y0+.03,RZ);M.add(shad(pip));let pa=0;
   // ---- skating physics hook (called from the ground movement step) ----
   const iv=new THREE.Vector3();let onIce=false,bumpT=0,spinT=-1,spins=0,airT=0;
-  ICE=(pos,dt,eMag,eX,eZ,tF,fx,fz)=>{if(!W||W.id!=='moon'||insideLab||opsOn){onIce=false;return}const dx=pos.x-RX,dz=pos.z-RZ,r=Math.hypot(dx,dz);const was=onIce;onIce=r<RR-.15;if(!onIce){iv.set(vel.x,0,vel.z);return}if(!was)iv.set(vel.x,0,vel.z);
+  ICE=(pos,dt,eMag,eX,eZ,tF,fx,fz)=>{if(!W||W.id!=='moon'||insideLab||opsOn){onIce=false;return}const dx=pos.x-RX,dz=pos.z-RZ,r=Math.hypot(dx,dz);const was=onIce;if(!was&&r<RR+.5&&r>RR-1.4&&Math.abs(wrapA(Math.atan2(dz,dx)+Math.PI/2))>=GAP*.7){const k=(RR+.5)/(r||1);pos.x=RX+dx*k;pos.z=RZ+dz*k;const nx=dx/(r||1),nz=dz/(r||1),inw=vel.x*nx+vel.z*nz;if(inw<0){vel.x-=inw*nx;vel.z-=inw*nz}if(goTo)goBlock+=dt*1.2;onIce=false;return}onIce=r<RR-.15;if(!onIce){iv.set(vel.x,0,vel.z);return}if(!was)iv.set(vel.x,0,vel.z);
     let dX=0,dZ=0;const push=eMag>0||Math.abs(tF)>.01;if(eMag>0){dX=eX*eMag*3.4;dZ=eZ*eMag*3.4}else if(push){dX=fx*tF*1.7;dZ=fz*tF*1.7}
     if(push){iv.x+=(dX-iv.x)*Math.min(1,1.2*dt);iv.z+=(dZ-iv.z)*Math.min(1,1.2*dt)}else iv.multiplyScalar(Math.exp(-.32*dt));
     if(r>RR-.7){const nx=dx/r,nz=dz/r,out=iv.x*nx+iv.z*nz,inGap=Math.abs(wrapA(Math.atan2(dz,dx)+Math.PI/2))<GAP*.7;if(out>0&&!inGap){iv.x-=1.8*out*nx;iv.z-=1.8*out*nz;if(t>bumpT){bumpT=t+.4;tone(180,120,.12,'sine',.06)}}}
@@ -4110,7 +4112,7 @@ const CANON=new Map();function bakeTree(root,extraKeep){const keep=new Set(extra
           if(rs<.1&&tt>tagT&&Math.random()<dt/40){tagT=tt+40;f.st='tag';const a=Math.random()*TAU;f.tx=P.x+Math.cos(a)*6;f.tz=P.z+Math.sin(a)*6;f.tagEnd=tt+18;speak(f.name+' says: Tag! Catch me!',false)}}
         const dx=tx-f.p.x,dz=tz-f.p.z,dd=Math.hypot(dx,dz);if(dd>.15){const sp=Math.min(dd*2.2,Math.max(2.2,rs*1.25)+(dd>8?4:0))*dt,k=Math.min(1,sp/dd);f.p.x+=dx*k;f.p.z+=dz*k;mv=Math.min(1,dd);f.yaw+=wrapA(Math.atan2(dx,dz)-f.yaw)*Math.min(1,dt*6)}
         else f.yaw+=wrapA(yaw-f.yaw)*Math.min(1,dt*2);
-        if(dd>60){f.p.x=tx;f.p.z=tz}f.p.y=surfaceAt(f.p.x,f.p.z)+(W.id==='zero'?.2:0);if(!grounded&&f.hop<=0)f.hop=.8;fi++}
+        if(dd>60){f.p.x=tx;f.p.z=tz}if(dd>3){if(!f.sk||dd<f.sd-.3){f.sd=dd;f.sk=tt}else if(tt-f.sk>3){f.p.x=tx;f.p.z=tz;f.sk=0}}else f.sk=0;f.p.y=surfaceAt(f.p.x,f.p.z)+(W.id==='zero'?.2:0);if(!grounded&&f.hop<=0)f.hop=.8;fi++}
       // animation
       f.hop=Math.max(0,f.hop-dt*1.6);const hy=Math.sin(Math.min(1,f.hop)*Math.PI)*.35*(f.hop>0?1:0),bob=Math.abs(Math.sin(tt*(mv?11:2)+f.ph))*(mv?.06:.02);
       g.position.set(f.p.x,f.p.y+hy+bob+(f.kind==='bird'?.4+Math.sin(tt*2+f.ph)*.15:0),f.p.z);g.rotation.y=f.yaw;U.b.scale.y=sitting&&got[f.id]?.82:1;
@@ -4638,6 +4640,7 @@ function frame(now){requestAnimationFrame(frame);if(window.gbOn){last=now;return
   if(goTo&&goTo.act){if(goTo.act==='grab'&&(!toys.includes(goTo.toy)||goTo.toy.fall||arm.toy))goTo=null;else if(goTo.act==='grab'&&inReach(goTo.toy.m.position)){startGrab(goTo.toy)}else if(goTo.act==='drop'&&(!arm.toy||inReach(basketTop()))){if(arm.toy)startDrop();else goTo=null}}
   if(easy&&goTo){if(eMag>0||ride||grind){goTo=null;goMark.visible=false}else{const gx=goTo.x-pos.x,gz=goTo.z-pos.z,gd=Math.hypot(gx,gz);if(gd<(goTo.act==='door'?.2:goTo.act?.35:.6)){if(goTo.act==='door'&&labOffer){startLabSeq()}goTo=null;goMark.visible=false}else{eMag=Math.min(1,(goTo.act?.3:.4)+gd/(goTo.act?3.5:2.5));eX=gx/gd;eZ=gz/gd;if(goBlock>.25){if(!goTo.side){const a1=Math.atan2(gx,gz);let best=1;for(const sd of [1,-1]){const ax=Math.sin(a1+sd*1.1),az=Math.cos(a1+sd*1.1);if(surfaceAt(pos.x+ax*.9,pos.z+az*.9,.45)<=surfaceAt(pos.x,pos.z)+.3){best=sd;break}}goTo.side=best}const rr=goTo.side*1.1,c=Math.cos(rr),sn=Math.sin(rr),nx=eX*c+eZ*sn,nz=-eX*sn+eZ*c;eX=nx;eZ=nz}else if(goBlock===0)goTo.side=0;eHead=Math.atan2(eX,eZ)}}}
   if(labSeq&&labSeq.drive){const d=labSeq.drive,gx=d.x-pos.x,gz=d.z-pos.z,gd=Math.hypot(gx,gz);if(gd>.08){const hd=Math.atan2(gx,gz),sp=Math.min(.55,.25+gd*.6);if(easy){eMag=sp;eX=gx/gd;eZ=gz/gd;eHead=hd}else{my=sp*Math.max(.2,Math.cos(wrapA(hd-yaw)))}}}
+  if(goTo&&!labSeq){const gd0=Math.hypot(goTo.x-pos.x,goTo.z-pos.z);if(goTo.bd===undefined||gd0<goTo.bd-.3){goTo.bd=gd0;goTo.bt=t}else if(t-goTo.bt>3.2){goTo=null;goMark.visible=false;tone(420,320,.15,'sine',.05)}}
   if(goTo&&goTo.act==='door'){const gd=Math.hypot(goTo.x-pos.x,goTo.z-pos.z);if(gd<.75&&labOffer){goTo=null;goMark.visible=false;startLabSeq()}}
   grindCD=Math.max(0,grindCD-dt);hop=null;rideOffer=null;
   if(!opsOn&&W.id==='fun'&&!ride&&!grind&&!climb&&grounded&&RIDES.wheel&&t>(window._rideCD||0)){
