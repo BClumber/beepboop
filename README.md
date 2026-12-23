@@ -21,4 +21,15 @@ It opens full-screen like a regular app and keeps working without internet after
 - Walk-in Science Lab in every world (the Moon habitat plus a LAB pod elsewhere): magnets, growing plant, solar system, sink-or-float and rainbow prism. In Mission mode it becomes WARDEN's locked-down habitat with logs, drones and a manual override.
 - BeepBoop Land (code-locked, hidden in Toddler mode): a 4-shade green handheld-style platformer with 3 worlds, power-ups, chiptune music and a Scrap King boss.
 
+- **School and Learning Games:** Miss Joy, Maya and Leo teach ten 3D games (letter sounds, rhymes, spelling, counting and math, patterns, memory, coding a path for BeepBoop, feelings, heavy or light, and following directions). Each game moves up or down a level with the child, and grown-ups can see how it is going.
+- **Real people and real voices:** 18 lifelike teachers and two classmates with lip-sync, eye contact and feelings, and more than 2,200 recorded lines in about 35 different voices.
+- **Save for offline** (top row) downloads every voice, person and picture for car rides.
+
 Single-page web app built with three.js (r128). No build step: the files here are served as-is by GitHub Pages.
+
+## Credits
+- People: [MakeHuman](http://www.makehumancommunity.org/) body, clothes, hair and skin assets (CC0), face shapes from the Anny/MPFB data (CC0/Apache-2.0)
+- Voices: made with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0)
+- Picture icons: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT)
+- Skies and reflections: [Poly Haven](https://polyhaven.com) HDRIs (CC0)
+- Earth: NASA imagery (public domain). Grass texture: "dark grass" from OpenGameArt (CC BY 3.0), resized
